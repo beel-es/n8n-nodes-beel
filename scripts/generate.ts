@@ -28,7 +28,7 @@ import {
 	RESOURCES,
 	TAX_PERCENTAGES,
 } from './config';
-import { assertEnglishUiText, FIELD_UI_OVERRIDES, OPTION_NAME_OVERRIDES } from './ui-text';
+import { assertEnglishUiText, EXAMPLE_OVERRIDES, FIELD_UI_OVERRIDES, OPTION_NAME_OVERRIDES } from './ui-text';
 import type {
 	GeneratedField,
 	GeneratedOperation,
@@ -396,7 +396,7 @@ function toField(apiName: string, rawSchema: Json, required: boolean, depth = 0)
 				...(uiOverride.placeholder !== undefined
 					? { placeholder: uiOverride.placeholder }
 					: schema.example !== undefined
-						? { placeholder: String(schema.example) }
+						? { placeholder: EXAMPLE_OVERRIDES[String(schema.example)] ?? String(schema.example) }
 						: {}),
 			});
 

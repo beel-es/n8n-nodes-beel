@@ -54,6 +54,10 @@ export const GENERATED_RESOURCES: GeneratedResource[] = [
 	{
 		"resource": "paymentEvent",
 		"displayName": "Payment Event"
+	},
+	{
+		"resource": "invoiceReply",
+		"displayName": "Invoice Reply"
 	}
 ];
 
@@ -265,6 +269,19 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"type": "options",
 				"loadOptionsMethod": "getCustomers",
 				"default": ""
+			},
+			{
+				"name": "ids",
+				"apiName": "ids",
+				"displayName": "IDs",
+				"description": "Returns only the invoices whose `id` is in this comma-separated list, up to 100 identifiers, for example `ids=<uuid>,<uuid>`",
+				"validation": {
+					"format": "uuid",
+					"minItems": 1
+				},
+				"type": "string",
+				"multipleValues": true,
+				"default": []
 			},
 			{
 				"name": "date_from",
@@ -536,6 +553,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			"fiscal_only",
 			"pending_collection_only",
 			"customer_id",
+			"ids",
 			"date_from",
 			"date_to",
 			"due_date_from",
@@ -900,11 +918,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email",
 						"apiName": "email",
 						"displayName": "Email",
-						"description": "Email address (minimum valid email is 5 chars, e.g (email address, min 5 characters, max 255 characters)",
+						"description": "Email address (minimum valid email is 5 chars, e.g (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"type": "string",
 						"default": "",
@@ -1591,6 +1609,28 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"default": "NORMAL"
 					},
 					{
+						"name": "nature",
+						"apiName": "nature",
+						"displayName": "Nature",
+						"description": "Whether the line is a supply of goods or a provision of services",
+						"type": "options",
+						"options": [
+							{
+								"name": "— Not set —",
+								"value": ""
+							},
+							{
+								"name": "GOODS",
+								"value": "GOODS"
+							},
+							{
+								"name": "SERVICES",
+								"value": "SERVICES"
+							}
+						],
+						"default": ""
+					},
+					{
 						"name": "source_invoice_reference",
 						"apiName": "source_invoice_reference",
 						"displayName": "Source Invoice Reference",
@@ -1878,11 +1918,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_recipients",
 						"apiName": "email_config.recipients",
 						"displayName": "Email Config Recipients",
-						"description": "List of recipient emails (at least 1 required) (email address, min 5 characters, max 255 characters)",
+						"description": "List of recipient emails (at least 1 required) (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
 							"maxLength": 255,
-							"format": "email",
 							"minItems": 1
 						},
 						"type": "string",
@@ -1895,12 +1935,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_cc",
 						"apiName": "email_config.cc",
 						"displayName": "Email Config CC",
-						"description": "List of CC emails (optional) (email address, min 5 characters, max 255 characters)",
+						"description": "List of CC emails (optional) (min 5 characters, max 255 characters)",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": [],
@@ -1924,7 +1964,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_message",
 						"apiName": "email_config.message",
 						"displayName": "Email Config Message",
-						"description": "Custom message (optional, added to the email body) (max 2000 characters)",
+						"description": "Body of the email for this invoice (max 2000 characters)",
 						"validation": {
 							"minLength": 1,
 							"maxLength": 2000
@@ -2387,11 +2427,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email",
 						"apiName": "email",
 						"displayName": "Email",
-						"description": "Email address (minimum valid email is 5 chars, e.g (email address, min 5 characters, max 255 characters)",
+						"description": "Email address (minimum valid email is 5 chars, e.g (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"type": "string",
 						"default": "",
@@ -3070,6 +3110,28 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"default": ""
 					},
 					{
+						"name": "nature",
+						"apiName": "nature",
+						"displayName": "Nature",
+						"description": "Whether the line is a supply of goods or a provision of services",
+						"type": "options",
+						"options": [
+							{
+								"name": "— Not set —",
+								"value": ""
+							},
+							{
+								"name": "GOODS",
+								"value": "GOODS"
+							},
+							{
+								"name": "SERVICES",
+								"value": "SERVICES"
+							}
+						],
+						"default": ""
+					},
+					{
 						"name": "source_invoice_reference",
 						"apiName": "source_invoice_reference",
 						"displayName": "Source Invoice Reference",
@@ -3259,11 +3321,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_recipients",
 						"apiName": "email_config.recipients",
 						"displayName": "Email Config Recipients",
-						"description": "List of recipient emails (at least 1 required) (email address, min 5 characters, max 255 characters)",
+						"description": "List of recipient emails (at least 1 required) (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
 							"maxLength": 255,
-							"format": "email",
 							"minItems": 1
 						},
 						"type": "string",
@@ -3276,12 +3338,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_cc",
 						"apiName": "email_config.cc",
 						"displayName": "Email Config CC",
-						"description": "List of CC emails (optional) (email address, min 5 characters, max 255 characters)",
+						"description": "List of CC emails (optional) (min 5 characters, max 255 characters)",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": [],
@@ -3305,7 +3367,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_message",
 						"apiName": "email_config.message",
 						"displayName": "Email Config Message",
-						"description": "Custom message (optional, added to the email body) (max 2000 characters)",
+						"description": "Body of the email for this invoice (max 2000 characters)",
 						"validation": {
 							"minLength": 1,
 							"maxLength": 2000
@@ -4693,11 +4755,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email",
 						"apiName": "email",
 						"displayName": "Email",
-						"description": "Email address (minimum valid email is 5 chars, e.g (email address, min 5 characters, max 255 characters)",
+						"description": "Email address (minimum valid email is 5 chars, e.g (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"type": "string",
 						"default": "",
@@ -4749,11 +4811,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_recipients",
 						"apiName": "email_config.recipients",
 						"displayName": "Email Config Recipients",
-						"description": "List of recipient emails (at least 1 required) (email address, min 5 characters, max 255 characters)",
+						"description": "List of recipient emails (at least 1 required) (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
 							"maxLength": 255,
-							"format": "email",
 							"minItems": 1
 						},
 						"type": "string",
@@ -4766,12 +4828,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_cc",
 						"apiName": "email_config.cc",
 						"displayName": "Email Config CC",
-						"description": "List of CC emails (optional) (email address, min 5 characters, max 255 characters)",
+						"description": "List of CC emails (optional) (min 5 characters, max 255 characters)",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": [],
@@ -4795,7 +4857,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_message",
 						"apiName": "email_config.message",
 						"displayName": "Email Config Message",
-						"description": "Custom message (optional, added to the email body) (max 2000 characters)",
+						"description": "Body of the email for this invoice (max 2000 characters)",
 						"validation": {
 							"minLength": 1,
 							"maxLength": 2000
@@ -5139,11 +5201,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email",
 						"apiName": "email",
 						"displayName": "Email",
-						"description": "Email address (minimum valid email is 5 chars, e.g (email address, min 5 characters, max 255 characters)",
+						"description": "Email address (minimum valid email is 5 chars, e.g (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"type": "string",
 						"default": "",
@@ -5220,11 +5282,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_recipients",
 						"apiName": "email_config.recipients",
 						"displayName": "Email Config Recipients",
-						"description": "List of recipient emails (at least 1 required) (email address, min 5 characters, max 255 characters)",
+						"description": "List of recipient emails (at least 1 required) (min 5 characters, max 255 characters)",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
 							"maxLength": 255,
-							"format": "email",
 							"minItems": 1
 						},
 						"type": "string",
@@ -5237,12 +5299,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_cc",
 						"apiName": "email_config.cc",
 						"displayName": "Email Config CC",
-						"description": "List of CC emails (optional) (email address, min 5 characters, max 255 characters)",
+						"description": "List of CC emails (optional) (min 5 characters, max 255 characters)",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": [],
@@ -5266,7 +5328,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "email_config_message",
 						"apiName": "email_config.message",
 						"displayName": "Email Config Message",
-						"description": "Custom message (optional, added to the email body) (max 2000 characters)",
+						"description": "Body of the email for this invoice (max 2000 characters)",
 						"validation": {
 							"minLength": 1,
 							"maxLength": 2000
@@ -5698,12 +5760,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "recipients",
 				"apiName": "recipients",
 				"displayName": "Recipients",
-				"description": "Recipients of the email (email address, min 5 characters, max 255 characters)",
+				"description": "Recipients of the email (min 5 characters, max 255 characters)",
 				"type": "string",
 				"validation": {
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 					"minLength": 5,
-					"maxLength": 255,
-					"format": "email"
+					"maxLength": 255
 				},
 				"multipleValues": true,
 				"default": []
@@ -5712,12 +5774,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "cc",
 				"apiName": "cc",
 				"displayName": "CC",
-				"description": "CC recipients (email address, min 5 characters, max 255 characters)",
+				"description": "CC recipients (min 5 characters, max 255 characters)",
 				"type": "string",
 				"validation": {
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 					"minLength": 5,
-					"maxLength": 255,
-					"format": "email"
+					"maxLength": 255
 				},
 				"multipleValues": true,
 				"default": []
@@ -5738,7 +5800,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "message",
 				"apiName": "message",
 				"displayName": "Message",
-				"description": "Custom message, added before the standard message (max 2000 characters)",
+				"description": "Body of the email (max 2000 characters)",
 				"validation": {
 					"minLength": 1,
 					"maxLength": 2000
@@ -5879,6 +5941,39 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operationId": "listCompanyInvoiceVerifactuRecords",
 		"method": "GET",
 		"path": "/v1/companies/{company_id}/invoices/{invoice_id}/verifactu-records",
+		"pathParams": [
+			{
+				"name": "invoiceId",
+				"apiName": "invoice_id",
+				"displayName": "Invoice ID",
+				"description": "Invoice ID",
+				"required": true,
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": "",
+				"placeholder": "550e8400-e29b-41d4-a716-446655440000"
+			}
+		],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [],
+		"optionalCollectionName": "options",
+		"queryParamNames": [],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "invoice",
+		"operation": "getComplianceSubmissions",
+		"displayName": "Get Compliance Submissions",
+		"action": "List the compliance submissions of an invoice",
+		"description": "Returns every submission of this invoice to the tax systems it is owed to, VeriFactu included, each with its own status, ordered by `submitted_at` ascending (queued ones, still without it, last)",
+		"operationId": "listCompanyInvoiceComplianceSubmissions",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/invoices/{invoice_id}/compliance-submissions",
 		"pathParams": [
 			{
 				"name": "invoiceId",
@@ -6368,14 +6463,15 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "email",
 				"apiName": "email",
 				"displayName": "Email",
-				"description": "Main contact address (minimum valid email is 5 chars, e.g (email address, min 5 characters, max 255 characters)",
+				"description": "Main contact address (minimum valid email is 5 chars, e.g (min 5 characters, max 255 characters)",
 				"validation": {
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 					"minLength": 5,
-					"maxLength": 255,
-					"format": "email"
+					"maxLength": 255
 				},
 				"type": "string",
-				"default": ""
+				"default": "",
+				"placeholder": "user@example.com"
 			},
 			{
 				"name": "website",
@@ -6393,12 +6489,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "billing_emails",
 				"apiName": "billing_emails",
 				"displayName": "Billing Emails",
-				"description": "Addresses that receive the customer's invoice emails (email address, min 5 characters, max 255 characters)",
+				"description": "Addresses that receive the customer's invoice emails (min 5 characters, max 255 characters)",
 				"type": "string",
 				"validation": {
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 					"minLength": 5,
-					"maxLength": 255,
-					"format": "email"
+					"maxLength": 255
 				},
 				"multipleValues": true,
 				"default": []
@@ -6882,14 +6978,15 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "email",
 				"apiName": "email",
 				"displayName": "Email",
-				"description": "Main contact address (email address, min 5 characters, max 255 characters)",
+				"description": "Main contact address (min 5 characters, max 255 characters)",
 				"validation": {
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 					"minLength": 5,
-					"maxLength": 255,
-					"format": "email"
+					"maxLength": 255
 				},
 				"type": "string",
-				"default": ""
+				"default": "",
+				"placeholder": "user@example.com"
 			},
 			{
 				"name": "website",
@@ -6907,12 +7004,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "billing_emails",
 				"apiName": "billing_emails",
 				"displayName": "Billing Emails",
-				"description": "Addresses that receive the customer's invoice emails (email address, min 5 characters, max 255 characters)",
+				"description": "Addresses that receive the customer's invoice emails (min 5 characters, max 255 characters)",
 				"type": "string",
 				"validation": {
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 					"minLength": 5,
-					"maxLength": 255,
-					"format": "email"
+					"maxLength": 255
 				},
 				"multipleValues": true,
 				"default": []
@@ -8331,12 +8428,45 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					}
 				],
 				"default": ""
+			},
+			{
+				"name": "search",
+				"apiName": "search",
+				"displayName": "Search",
+				"description": "Filter on `code` or `name`, partial and case-insensitive",
+				"validation": {
+					"maxLength": 100
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "invoice_design_id",
+				"apiName": "invoice_design_id",
+				"displayName": "Invoice Design ID",
+				"description": "Keep only the series assigned to this invoice design",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "has_invoice_design",
+				"apiName": "has_invoice_design",
+				"displayName": "Has Invoice Design",
+				"description": "`true` keeps the series assigned to an invoice design; `false` those without one, which use the default design of the company",
+				"type": "boolean",
+				"default": false
 			}
 		],
 		"optionalCollectionName": "options",
 		"queryParamNames": [
 			"active",
-			"document_type"
+			"document_type",
+			"search",
+			"invoice_design_id",
+			"has_invoice_design"
 		],
 		"paginated": true,
 		"isList": true,
@@ -8440,6 +8570,17 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			}
 		],
 		"optionalFields": [
+			{
+				"name": "invoice_design_id",
+				"apiName": "invoice_design_id",
+				"displayName": "Invoice Design ID",
+				"description": "Invoice design of this series (UUID)",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			},
 			{
 				"name": "description",
 				"apiName": "description",
@@ -8627,6 +8768,17 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"type": "string",
 				"default": "",
 				"placeholder": "Main Series"
+			},
+			{
+				"name": "invoice_design_id",
+				"apiName": "invoice_design_id",
+				"displayName": "Invoice Design ID",
+				"description": "Invoice design of this series (UUID)",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
 			},
 			{
 				"name": "code",
@@ -9353,6 +9505,28 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						},
 						"type": "string",
 						"default": ""
+					},
+					{
+						"name": "nature",
+						"apiName": "nature",
+						"displayName": "Nature",
+						"description": "Whether the line is a supply of goods or a provision of services, carried to every invoice the template generates",
+						"type": "options",
+						"options": [
+							{
+								"name": "— Not set —",
+								"value": ""
+							},
+							{
+								"name": "GOODS",
+								"value": "GOODS"
+							},
+							{
+								"name": "SERVICES",
+								"value": "SERVICES"
+							}
+						],
+						"default": ""
 					}
 				],
 				"multipleValues": true,
@@ -9582,12 +9756,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "recipients",
 						"apiName": "recipients",
 						"displayName": "Recipients",
-						"description": "Format: email address, min 5 characters, max 255 characters",
+						"description": "Format: min 5 characters, max 255 characters",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": []
@@ -9596,12 +9770,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "cc",
 						"apiName": "cc",
 						"displayName": "CC",
-						"description": "Format: email address, min 5 characters, max 255 characters",
+						"description": "Format: min 5 characters, max 255 characters",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": []
@@ -10137,6 +10311,28 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						},
 						"type": "string",
 						"default": ""
+					},
+					{
+						"name": "nature",
+						"apiName": "nature",
+						"displayName": "Nature",
+						"description": "Whether the line is a supply of goods or a provision of services, carried to every invoice the template generates",
+						"type": "options",
+						"options": [
+							{
+								"name": "— Not set —",
+								"value": ""
+							},
+							{
+								"name": "GOODS",
+								"value": "GOODS"
+							},
+							{
+								"name": "SERVICES",
+								"value": "SERVICES"
+							}
+						],
+						"default": ""
 					}
 				],
 				"multipleValues": true,
@@ -10276,12 +10472,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "recipients",
 						"apiName": "recipients",
 						"displayName": "Recipients",
-						"description": "Format: email address, min 5 characters, max 255 characters",
+						"description": "Format: min 5 characters, max 255 characters",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": []
@@ -10290,12 +10486,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "cc",
 						"apiName": "cc",
 						"displayName": "CC",
-						"description": "Format: email address, min 5 characters, max 255 characters",
+						"description": "Format: min 5 characters, max 255 characters",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": []
@@ -10687,12 +10883,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "recipients",
 						"apiName": "recipients",
 						"displayName": "Recipients",
-						"description": "Format: email address, min 5 characters, max 255 characters",
+						"description": "Format: min 5 characters, max 255 characters",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": []
@@ -10701,12 +10897,12 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 						"name": "cc",
 						"apiName": "cc",
 						"displayName": "CC",
-						"description": "Format: email address, min 5 characters, max 255 characters",
+						"description": "Format: min 5 characters, max 255 characters",
 						"type": "string",
 						"validation": {
+							"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 							"minLength": 5,
-							"maxLength": 255,
-							"format": "email"
+							"maxLength": 255
 						},
 						"multipleValues": true,
 						"default": []
@@ -10802,6 +10998,25 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operationId": "listInvoiceCustomizationOptions",
 		"method": "GET",
 		"path": "/v1/invoice-customization-options",
+		"pathParams": [],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [],
+		"optionalCollectionName": "options",
+		"queryParamNames": [],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "configuration",
+		"operation": "getCompliance",
+		"displayName": "Get Compliance",
+		"action": "Get the compliance systems of a company",
+		"description": "Returns the tax systems this company reports its invoices through, in the environment of the request: the ones that apply today (`ACTIVE`) and the ones set to start on a later date (`SCHEDULED`), each with its period and its `settings`",
+		"operationId": "getCompanyCompliance",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/compliance",
 		"pathParams": [],
 		"requiredFields": [],
 		"optionalFields": [],
@@ -11848,12 +12063,21 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					}
 				],
 				"default": ""
+			},
+			{
+				"name": "in_prod",
+				"apiName": "in_prod",
+				"displayName": "In Prod",
+				"description": "Filter by whether the company is activated in Live, the same fact published as `in_prod` on each company",
+				"type": "boolean",
+				"default": false
 			}
 		],
 		"optionalCollectionName": "options",
 		"queryParamNames": [
 			"search",
-			"include"
+			"include",
+			"in_prod"
 		],
 		"paginated": true,
 		"isList": true,
@@ -12286,11 +12510,11 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "email",
 				"apiName": "email",
 				"displayName": "Email",
-				"description": "Email address (minimum valid email is 5 chars, e.g (email address, min 5 characters, max 255 characters)",
+				"description": "Email address (minimum valid email is 5 chars, e.g (min 5 characters, max 255 characters)",
 				"validation": {
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
 					"minLength": 5,
-					"maxLength": 255,
-					"format": "email"
+					"maxLength": 255
 				},
 				"type": "string",
 				"default": "",
@@ -12411,7 +12635,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "invoice_template_type",
 				"apiName": "invoice_template_type",
 				"displayName": "Invoice Template Type",
-				"description": "Invoice PDF template type",
+				"description": "**Deprecated**: use `template_type` of the default invoice design of the company (`/v1/companies/{company_id}/invoice-designs`)",
 				"type": "options",
 				"options": [
 					{
@@ -12425,6 +12649,18 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "PROFESSIONAL SERVICE",
 						"value": "PROFESSIONAL_SERVICE"
+					},
+					{
+						"name": "MINIMAL",
+						"value": "MINIMAL"
+					},
+					{
+						"name": "CLASSIC",
+						"value": "CLASSIC"
+					},
+					{
+						"name": "PAYMENT",
+						"value": "PAYMENT"
 					}
 				],
 				"default": ""
@@ -12433,7 +12669,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "invoice_accent_color",
 				"apiName": "invoice_accent_color",
 				"displayName": "Invoice Accent Color",
-				"description": "Invoice PDF accent color (#RRGGBB)",
+				"description": "**Deprecated**: use `accent_color` of the default invoice design of the company (`/v1/companies/{company_id}/invoice-designs`)",
 				"validation": {
 					"pattern": "^#[0-9A-Fa-f]{6}$"
 				},
@@ -12445,7 +12681,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "invoice_language",
 				"apiName": "invoice_language",
 				"displayName": "Invoice Language",
-				"description": "Language for invoice PDFs",
+				"description": "**Deprecated**: use `language` of the default invoice design of the company (`/v1/companies/{company_id}/invoice-designs`)",
 				"type": "options",
 				"options": [
 					{
@@ -12679,12 +12915,31 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				},
 				"type": "string",
 				"default": ""
+			},
+			{
+				"name": "include",
+				"apiName": "include",
+				"displayName": "Include",
+				"description": "Adds data that is left out by default",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "Invoices",
+						"value": "invoices"
+					}
+				],
+				"default": ""
 			}
 		],
 		"optionalCollectionName": "options",
 		"queryParamNames": [
 			"start_date",
-			"end_date"
+			"end_date",
+			"include"
 		],
 		"paginated": false,
 		"isList": false,
@@ -12729,12 +12984,15 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "email",
 				"apiName": "email",
 				"displayName": "Email",
-				"description": "Optional (email address)",
+				"description": "Optional (min 5 characters, max 255 characters)",
 				"validation": {
-					"format": "email"
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
+					"minLength": 5,
+					"maxLength": 255
 				},
 				"type": "string",
-				"default": ""
+				"default": "",
+				"placeholder": "user@example.com"
 			},
 			{
 				"name": "language",
@@ -13608,12 +13866,15 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "email",
 				"apiName": "email",
 				"displayName": "Email",
-				"description": "The holder's email address, used as their login (email address)",
+				"description": "The holder's email address, used as their login (min 5 characters, max 255 characters)",
 				"validation": {
-					"format": "email"
+					"pattern": "^[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+@[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+\\.[^@ \\t\\n\\x0B\\f\\r\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF()<>,;:\"\\\\]+$",
+					"minLength": 5,
+					"maxLength": 255
 				},
 				"type": "string",
-				"default": ""
+				"default": "",
+				"placeholder": "user@example.com"
 			},
 			{
 				"name": "language",
@@ -14829,6 +15090,410 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"paginated": false,
 		"isList": false,
 		"listKey": ""
+	},
+	{
+		"resource": "invoiceReply",
+		"operation": "getAll",
+		"displayName": "Get Many",
+		"action": "List invoice replies",
+		"description": "Returns the replies of the customers of the company about its invoices, on every channel, most recent first, each with a masked `excerpt`",
+		"operationId": "listCompanyInvoiceReplies",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/invoice-replies",
+		"pathParams": [],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [
+			{
+				"name": "invoice_id",
+				"apiName": "invoice_id",
+				"displayName": "Invoice ID",
+				"description": "Keep only the replies about this invoice",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "connection_id",
+				"apiName": "connection_id",
+				"displayName": "Connection ID",
+				"description": "Keep only the replies that arrived through this connection",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "options",
+				"loadOptionsMethod": "getPaymentConnections",
+				"default": ""
+			},
+			{
+				"name": "customer_id",
+				"apiName": "customer_id",
+				"displayName": "Customer ID",
+				"description": "Keep only the replies about invoices of this customer",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "options",
+				"loadOptionsMethod": "getCustomers",
+				"default": ""
+			},
+			{
+				"name": "channel",
+				"apiName": "channel",
+				"displayName": "Channel",
+				"description": "Keep only the replies received on these channels",
+				"type": "string",
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "Keep only the replies received at or after this instant",
+				"validation": {
+					"format": "date-time"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "Keep only the replies received at or before this instant",
+				"validation": {
+					"format": "date-time"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "sort_order",
+				"apiName": "sort_order",
+				"displayName": "Sort Order",
+				"description": "Direction of the sort by `received_at`",
+				"type": "options",
+				"options": [
+					{
+						"name": "Asc",
+						"value": "asc"
+					},
+					{
+						"name": "Desc",
+						"value": "desc"
+					}
+				],
+				"default": "desc"
+			}
+		],
+		"optionalCollectionName": "options",
+		"queryParamNames": [
+			"invoice_id",
+			"connection_id",
+			"customer_id",
+			"channel",
+			"from",
+			"to",
+			"sort_order"
+		],
+		"paginated": true,
+		"isList": true,
+		"listKey": "replies"
+	},
+	{
+		"resource": "invoiceReply",
+		"operation": "get",
+		"displayName": "Get",
+		"action": "Get an invoice reply",
+		"description": "Returns a reply with its full `text`, without masking and without the quoted original message",
+		"operationId": "getCompanyInvoiceReply",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/invoice-replies/{reply_id}",
+		"pathParams": [
+			{
+				"name": "replyId",
+				"apiName": "reply_id",
+				"displayName": "Reply ID",
+				"description": "Unique identifier (UUID) of the reply, as returned by the list or by `POST .../invoice-replies`",
+				"required": true,
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			}
+		],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [],
+		"optionalCollectionName": "options",
+		"queryParamNames": [],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "invoiceReply",
+		"operation": "create",
+		"displayName": "Create",
+		"action": "Register an invoice reply",
+		"description": "Registers a message that a customer sent you on a channel of your own about an invoice of the company",
+		"operationId": "createCompanyInvoiceReply",
+		"method": "POST",
+		"path": "/v1/companies/{company_id}/invoice-replies",
+		"pathParams": [],
+		"requiredFields": [
+			{
+				"name": "invoice_id",
+				"apiName": "invoice_id",
+				"displayName": "Invoice ID",
+				"description": "An invoice or proforma of the company that is not a draft or scheduled, in the environment of the credential (UUID)",
+				"required": true,
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": "",
+				"placeholder": "b71d5e2a-9c3f-4a7b-8e10-2f6d4c8a9b13"
+			},
+			{
+				"name": "channel",
+				"apiName": "channel",
+				"displayName": "Channel",
+				"description": "Where the customer wrote: the medium, not the `provider` of the connection that brought it (an email is `EMAIL` whatever received it)",
+				"required": true,
+				"type": "string",
+				"default": "",
+				"placeholder": "EMAIL"
+			},
+			{
+				"name": "external_id",
+				"apiName": "external_id",
+				"displayName": "External ID",
+				"description": "Identifier of the message on its channel: the `Message-ID` for `EMAIL`, the message identifier of the provider for messaging channels, your own for `OTHER` (max 998 characters)",
+				"required": true,
+				"validation": {
+					"minLength": 1,
+					"maxLength": 998
+				},
+				"type": "string",
+				"default": "",
+				"placeholder": "wamid.EXAMPLE0001"
+			},
+			{
+				"name": "sender",
+				"apiName": "sender",
+				"displayName": "Sender",
+				"required": true,
+				"type": "fixedCollection",
+				"fields": [
+					{
+						"name": "address",
+						"apiName": "address",
+						"displayName": "Address",
+						"description": "Identifier of the sender on the channel (max 320 characters)",
+						"required": true,
+						"validation": {
+							"minLength": 1,
+							"maxLength": 320
+						},
+						"type": "string",
+						"default": "",
+						"placeholder": "+34600123456"
+					},
+					{
+						"name": "name",
+						"apiName": "name",
+						"displayName": "Name",
+						"description": "Display name of the sender (max 255 characters)",
+						"validation": {
+							"minLength": 1,
+							"maxLength": 255
+						},
+						"type": "string",
+						"default": "",
+						"placeholder": "Jane Smith"
+					}
+				],
+				"default": {}
+			}
+		],
+		"optionalFields": [
+			{
+				"name": "received_at",
+				"apiName": "received_at",
+				"displayName": "Received At",
+				"description": "When you received the message (ISO 8601 date-time)",
+				"validation": {
+					"format": "date-time"
+				},
+				"type": "string",
+				"default": "",
+				"placeholder": "2026-11-03T09:12:44Z"
+			},
+			{
+				"name": "subject",
+				"apiName": "subject",
+				"displayName": "Subject",
+				"description": "Subject of the message (max 998 characters)",
+				"validation": {
+					"minLength": 1,
+					"maxLength": 998
+				},
+				"type": "string",
+				"default": "",
+				"placeholder": "RE: Invoice F2026-0142"
+			},
+			{
+				"name": "text",
+				"apiName": "text",
+				"displayName": "Text",
+				"description": "Text of the message, without the quoted messages it answers (max 20000 characters)",
+				"validation": {
+					"minLength": 1,
+					"maxLength": 20000
+				},
+				"type": "string",
+				"default": "",
+				"placeholder": "Hi, could you issue the invoice to Example Distribution Ltd?"
+			},
+			{
+				"name": "attachments",
+				"apiName": "attachments",
+				"displayName": "Attachments",
+				"description": "Attachments to describe",
+				"type": "fixedCollection",
+				"fields": [
+					{
+						"name": "filename",
+						"apiName": "filename",
+						"displayName": "Filename",
+						"description": "Name of the file (max 255 characters)",
+						"validation": {
+							"minLength": 1,
+							"maxLength": 255
+						},
+						"type": "string",
+						"default": "",
+						"placeholder": "justificante-transferencia.pdf"
+					},
+					{
+						"name": "content_type",
+						"apiName": "content_type",
+						"displayName": "Content Type",
+						"description": "Media type of the file (max 255 characters)",
+						"required": true,
+						"validation": {
+							"minLength": 1,
+							"maxLength": 255
+						},
+						"type": "string",
+						"default": "",
+						"placeholder": "application/pdf"
+					},
+					{
+						"name": "size_bytes",
+						"apiName": "size_bytes",
+						"displayName": "Size Bytes",
+						"description": "Size of the file (min 0)",
+						"validation": {
+							"minimum": 0,
+							"format": "int64"
+						},
+						"type": "number",
+						"default": 0,
+						"numberPrecision": 0
+					}
+				],
+				"multipleValues": true,
+				"default": {}
+			}
+		],
+		"filters": [],
+		"optionalCollectionName": "additionalFields",
+		"queryParamNames": [],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "invoiceReply",
+		"operation": "delete",
+		"displayName": "Delete",
+		"action": "Delete an invoice reply",
+		"description": "Erases the text, subject, sender, attachments, `external_id` and `connection_id` of the reply, to answer an erasure request, and delivers `invoice.reply.deleted`",
+		"operationId": "deleteCompanyInvoiceReply",
+		"method": "DELETE",
+		"path": "/v1/companies/{company_id}/invoice-replies/{reply_id}",
+		"pathParams": [
+			{
+				"name": "replyId",
+				"apiName": "reply_id",
+				"displayName": "Reply ID",
+				"description": "Unique identifier (UUID) of the reply, as returned by the list or by `POST .../invoice-replies`",
+				"required": true,
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			}
+		],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [],
+		"optionalCollectionName": "options",
+		"queryParamNames": [],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "invoiceReply",
+		"operation": "getAttachment",
+		"displayName": "Get Attachment",
+		"action": "Get an attachment of an invoice reply",
+		"description": "Returns the attachment with a temporary `download_url` for its file",
+		"operationId": "getCompanyInvoiceReplyAttachment",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/invoice-replies/{reply_id}/attachments/{attachment_id}",
+		"pathParams": [
+			{
+				"name": "replyId",
+				"apiName": "reply_id",
+				"displayName": "Reply ID",
+				"description": "Unique identifier (UUID) of the reply, as returned by the list or by `POST .../invoice-replies`",
+				"required": true,
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "attachmentId",
+				"apiName": "attachment_id",
+				"displayName": "Attachment ID",
+				"description": "Unique identifier (UUID) of the attachment, as returned in `attachments` by the reply",
+				"required": true,
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			}
+		],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [],
+		"optionalCollectionName": "options",
+		"queryParamNames": [],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
 	}
 ];
 
@@ -14864,11 +15529,19 @@ export const CONTRACT_WEBHOOK_EVENTS: string[] = [
 	"recurring_invoice.paused",
 	"invoice.schedule_failed",
 	"verifactu.status.updated",
+	"invoice.compliance.updated",
 	"account.claimed",
 	"company.created",
 	"representation.signed",
 	"email_domain.verified",
 	"email_domain.failed",
 	"email_domain.removed",
-	"invoice.email.bounced"
+	"connection.connected",
+	"connection.disconnected",
+	"invoice.reply.received",
+	"invoice.reply.deleted",
+	"invoice.email.bounced",
+	"automation.approval.requested",
+	"automation.approval.expiring",
+	"automation.approval.resolved"
 ];

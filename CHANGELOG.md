@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0
+
+Sync with the API contract of the next release. Publish it once that contract is in production: until then the new operations answer `404`.
+
+### Added
+
+- **Invoice Reply** resource: Get, Get Many, Create, Delete and Get Attachment, for what customers answer about an invoice.
+- **Invoice → Get Compliance Submissions**: the submissions of an invoice to each compliance system (VeriFactu, SII, TicketBAI), each with its own status.
+- **Configuration → Get Compliance**: which compliance systems apply to the company and from when.
+- **BeeL Trigger**: `invoice.compliance.updated`, `invoice.reply.received`, `invoice.reply.deleted`, `connection.connected`, `connection.disconnected`, `automation.approval.requested`, `automation.approval.expiring` and `automation.approval.resolved`.
+- Invoice → Get Many filters by `ids`, and invoice and recurring invoice lines accept `nature`, through the generated fields.
+
+### Not exposed
+
+Bulk draft creation and the customer export (n8n's own batching and file nodes do this better), invoice designs, turning a compliance system on or off, data connections and BeeL's own automations. They are listed in `scripts/config.ts` with the reason.
+
 ## 0.4.0
 
 Sync with the current API contract.

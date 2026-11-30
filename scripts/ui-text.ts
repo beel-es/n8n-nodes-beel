@@ -66,6 +66,20 @@ export const FIELD_UI_OVERRIDES: Record<string, FieldUiOverride> = {
 };
 
 /**
+ * Placeholders for contract examples written in Spanish, keyed by the example
+ * itself. For a field whose name is too common to override everywhere (`name`,
+ * `text`), where `FIELD_UI_OVERRIDES` would also replace the English examples of
+ * every other field with that name.
+ */
+export const EXAMPLE_OVERRIDES: Record<string, string> = {
+	// The sender, subject and text of an invoice reply.
+	'Laura Gómez': 'Jane Smith',
+	'RE: Factura F2026-0142': 'RE: Invoice F2026-0142',
+	'Hola, ¿podéis mandarme la factura a nombre de Distribuciones Ejemplo S.L.?':
+		'Hi, could you issue the invoice to Example Distribution Ltd?',
+};
+
+/**
  * Display names for enum members whose value is a Spanish word or a citation of
  * Spanish tax law. The value sent to the API never changes — only its label.
  *

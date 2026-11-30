@@ -612,4 +612,44 @@ export const WEBHOOK_EVENTS = [
 		value: 'invoice.email.bounced',
 		description: 'The email of an invoice bounced or was marked as spam',
 	},
+	{
+		name: 'Invoice Compliance Updated',
+		value: 'invoice.compliance.updated',
+		description: 'The standing of an invoice with one compliance system (VeriFactu, SII, TicketBAI) changed',
+	},
+	{
+		name: 'Invoice Reply Received',
+		value: 'invoice.reply.received',
+		description: 'A customer replied about an invoice; read it with Invoice Reply → Get',
+	},
+	{
+		name: 'Invoice Reply Deleted',
+		value: 'invoice.reply.deleted',
+		description: 'An invoice reply was deleted',
+	},
+	{
+		name: 'Connection Connected',
+		value: 'connection.connected',
+		description: 'A service was connected to a company',
+	},
+	{
+		name: 'Connection Disconnected',
+		value: 'connection.disconnected',
+		description: 'A connection of a company was disconnected',
+	},
+	{
+		name: 'Automation Approval Requested',
+		value: 'automation.approval.requested',
+		description: 'An automation run is waiting for a person to approve its draft invoices',
+	},
+	{
+		name: 'Automation Approval Expiring',
+		value: 'automation.approval.expiring',
+		description: 'A pending automation approval is about to expire',
+	},
+	{
+		name: 'Automation Approval Resolved',
+		value: 'automation.approval.resolved',
+		description: 'An automation approval was approved, rejected, expired or became stale',
+	},
 ];

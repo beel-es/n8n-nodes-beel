@@ -86,7 +86,7 @@ If your key provisioned accounts for other people, the **Account** field picks w
 | **Lifecycle** | Create · Get · Get Many · Update · Delete · Issue · Void · Create Corrective · Exchange Simplified · Convert Proforma |
 | **Delivery** | Send by Email · Set Status · Download PDF |
 | **Scheduling** | Get Schedule · Schedule · Update Schedule · Unschedule · Duplicate |
-| **VeriFactu** | Get Verifactu Records |
+| **Compliance** | Get Verifactu Records · Get Compliance Submissions |
 
 **Lines** are a repeatable collection: description, quantity, unit, unit price, discount, tax, IRPF, equivalence surcharge and the exemption reasons from Ley 37/1992. The tax percentage dropdown follows the tax type — IVA offers 0/2/4/5/7.5/10/21, IGIC 0/3/5/7/9.5/15/20, IPSI 0/0.5/1/2/4/8/10, and only `OTHER` accepts a free value. Under IVA and IPSI, 0 is sent with an exemption reason; IVA 2, 5 and 7.5 are temporary rates the API accepts only for operations dated while they were in force.
 
@@ -94,7 +94,7 @@ If your key provisioned accounts for other people, the **Account** field picks w
 
 **Options** decide what happens on creation: leave it a draft, `Issue Directly` for a definitive number and a VeriFactu submission, `Wait For PDF`, `Send Automatically` to email it.
 
-**Get Verifactu Records** lists the invoice's VeriFactu records — its registration and, if it was voided, its cancellation — each with its own status and the AEAT's error code when it gave one.
+**Get Verifactu Records** lists the invoice's VeriFactu records — its registration and, if it was voided, its cancellation — each with its own status and the AEAT's error code when it gave one. **Get Compliance Submissions** does the same for every compliance system (VeriFactu, SII, TicketBAI).
 
 A **Simplified** invoice is for a recipient who is not identified: the API rejects one whose recipient carries a NIF or an alternative ID (`SIMPLIFIED_INVOICE_FORBIDS_IDENTIFIED_RECIPIENT`), at any amount. Use **Standard** for an identified recipient.
 
@@ -136,9 +136,13 @@ For platforms that onboard clients: Provision · Get · Get Many · Get Usage ·
 
 `Payment Event` is the other half, and the reason it is here: automatic invoicing sometimes fails, **there is no webhook for it**, and a charge that took money without producing an invoice is only visible by sweeping this collection — **Get Many** filters on `needs_action`, `status`, `failure_category` and dates. Each event carries `failure_category` and `failure_reason`, plus `retry_available` and `draft_available` telling you which recovery it accepts — `Retry` when the cause was transient (a missing default series, say), `Generate Draft` when it needs a human to look before issuing. `Resolve` closes an event invoiced outside BeeL, `Discard` one that should never be invoiced, and `Restore` undoes a discard.
 
+### Invoice Reply
+
+What customers answer about an invoice: Get · Get Many · Create · Delete · Get Attachment. Start a workflow with the `invoice.reply.received` trigger and read the reply with **Get**; **Get Attachment** returns a temporary download link. **Create** registers a message received on a channel of your own.
+
 ### Customer, Product, Series, Configuration, NIF
 
-Full CRUD on customers, products and numbering series, plus series Set Default, Get Defaults and Ensure Defaults. Product search is the `Search Query` filter on **Get Many** — the API withdrew its separate search endpoint and `?q=` on the list returns at least the same results, paginated. Configuration exposes the company's tax settings and VeriFactu status, plus the account-wide tax type and invoice customisation catalogues. `NIF → Validate` checks a Spanish tax ID against the AEAT registry.
+Full CRUD on customers, products and numbering series, plus series Set Default, Get Defaults and Ensure Defaults. Product search is the `Search Query` filter on **Get Many** — the API withdrew its separate search endpoint and `?q=` on the list returns at least the same results, paginated. Configuration exposes the company's tax settings, VeriFactu status and compliance systems (Get Compliance), plus the account-wide tax type and invoice customisation catalogues. `NIF → Validate` checks a Spanish tax ID against the AEAT registry.
 
 ---
 
@@ -146,7 +150,7 @@ Full CRUD on customers, products and numbering series, plus series Set Default, 
 
 Drop in a **BeeL Trigger**, choose your events, activate the workflow — the node registers the subscription with BeeL and stores the signing secret. Deactivating deletes it. If the URL or the event list drifts, the next activation realigns the subscription without losing the secret.
 
-Events: `invoice.issued`, `invoice.email.sent`, `invoice.pdf.generated`, `invoice.voided`, `invoice.schedule_failed`, `recurring_invoice.paused`, `verifactu.status.updated`, `account.claimed`, `company.created`, `representation.signed`, `email_domain.verified`, `email_domain.failed`, `email_domain.removed`, `invoice.email.bounced`.
+Events: `invoice.issued`, `invoice.email.sent`, `invoice.pdf.generated`, `invoice.voided`, `invoice.schedule_failed`, `recurring_invoice.paused`, `verifactu.status.updated`, `account.claimed`, `company.created`, `representation.signed`, `email_domain.verified`, `email_domain.failed`, `email_domain.removed`, `invoice.email.bounced`, `invoice.compliance.updated`, `invoice.reply.received`, `invoice.reply.deleted`, `connection.connected`, `connection.disconnected`, `automation.approval.requested`, `automation.approval.expiring`, `automation.approval.resolved`.
 
 A subscription belongs to the account, not to a company, so on a multi-NIF account one trigger receives the events of every NIF — filter on the payload if you only want one.
 
