@@ -21,12 +21,13 @@ export const RESOURCES: Array<{ resource: string; displayName: string; tags: str
 	{ resource: 'product', displayName: 'Product', tags: ['CompanyProducts'] },
 	{ resource: 'series', displayName: 'Series', tags: ['CompanySeries'] },
 	{ resource: 'recurringInvoice', displayName: 'Recurring Invoice', tags: ['CompanyRecurringInvoices'] },
-	{ resource: 'configuration', displayName: 'Configuration', tags: ['CompanyTaxConfiguration', 'CompanyVeriFactuConfiguration', 'TaxTypes', 'InvoiceCustomization'] },
+	{ resource: 'configuration', displayName: 'Configuration', tags: ['CompanyTaxConfiguration', 'CompanyVeriFactuConfiguration', 'CompanyCompliance', 'TaxTypes', 'InvoiceCustomization'] },
 	{ resource: 'nif', displayName: 'NIF', tags: ['NIF'] },
 	{ resource: 'company', displayName: 'Company', tags: ['AccountCompanies', 'Company', 'CompanyRepresentation', 'CompanyFiscalSummary'] },
 	{ resource: 'account', displayName: 'Account', tags: ['Provisioning', 'Accounts'] },
 	{ resource: 'paymentConnection', displayName: 'Payment Connection', tags: ['CompanyPaymentConnections'] },
 	{ resource: 'paymentEvent', displayName: 'Payment Event', tags: ['CompanyPaymentEvents'] },
+	{ resource: 'invoiceReply', displayName: 'Invoice Reply', tags: ['CompanyInvoiceReplies'] },
 ];
 
 /**
@@ -68,6 +69,9 @@ export const OPERATION_NAMES: Record<string, string> = {
 	// each with its own AEAT status: what to read when `verifactu` on the invoice
 	// only summarises the registration.
 	listCompanyInvoiceVerifactuRecords: 'getVerifactuRecords',
+	// The same, for every compliance system (VeriFactu, SII, TicketBAI): one entry per
+	// submission, each with its own status.
+	listCompanyInvoiceComplianceSubmissions: 'getComplianceSubmissions',
 	// Customer
 	listCompanyCustomers: 'getAll',
 	createCompanyCustomer: 'create',
@@ -109,6 +113,9 @@ export const OPERATION_NAMES: Record<string, string> = {
 	getCompanyVeriFactuConfiguration: 'getVerifactu',
 	listTaxTypes: 'getTaxTypes',
 	listInvoiceCustomizationOptions: 'getInvoiceCustomization',
+	// Which compliance systems apply to the company and from when. Read-only here:
+	// turning one on or off is a one-off decision taken in the dashboard.
+	getCompanyCompliance: 'getCompliance',
 	// NIF
 	validateNif: 'validate',
 	// Company (multi-NIF). The collection hangs off the account; a single company
@@ -156,6 +163,14 @@ export const OPERATION_NAMES: Record<string, string> = {
 	resolveCompanyPaymentEvent: 'resolve',
 	discardCompanyPaymentEvent: 'discard',
 	restoreCompanyPaymentEvent: 'restore',
+	// Invoice replies: what customers answer about an invoice. A workflow started by
+	// `invoice.reply.received` reads the reply and its attachments; `create` registers
+	// a message received on a channel of your own.
+	listCompanyInvoiceReplies: 'getAll',
+	getCompanyInvoiceReply: 'get',
+	createCompanyInvoiceReply: 'create',
+	deleteCompanyInvoiceReply: 'delete',
+	getCompanyInvoiceReplyAttachment: 'getAttachment',
 };
 
 /**
@@ -211,7 +226,7 @@ export const EXCLUDED_OPERATION_IDS = [
 	'createCompanyCustomerImport', 'previewCompanyCustomerImport', 'downloadCustomerImportTemplate',
 	'createCompanyProductsBulk', 'deleteCompanyProductsBulk',
 	'createCompanyInvoiceBatch', 'createCompanyInvoicePdfArchive', 'createCompanyInvoiceDelivery',
-	'createCompanyInvoiceExport',
+	'createCompanyInvoiceExport', 'createCompanyInvoicesBulk', 'createCompanyCustomerExport',
 	'createAccountImport', 'previewAccountImport', 'downloadAccountImportTemplate',
 	// `PUT /v1/configuration/series/{series_id}`: the only flat route the contract
 	// does not mark deprecated, though every sibling is and the company-scoped
@@ -232,6 +247,22 @@ export const EXCLUDED_OPERATION_IDS = [
 	'getCompanyEmailConfiguration', 'updateCompanyEmailConfiguration', 'listEmailTemplateVariables',
 	'listAccountEmailDomains', 'createAccountEmailDomain', 'getAccountEmailDomain',
 	'deleteAccountEmailDomain', 'verifyAccountEmailDomain', 'setAccountEmailDomainDefault',
+	// Invoice designs and turning a compliance system on or off: set up once per NIF.
+	'listCompanyInvoiceDesigns', 'createCompanyInvoiceDesign', 'previewCompanyInvoiceDesign',
+	'getCompanyInvoiceDesign', 'patchCompanyInvoiceDesign', 'deleteCompanyInvoiceDesign',
+	'setCompanyDefaultInvoiceDesign', 'listCompanyInvoiceDesignVersions', 'getCompanyInvoiceDesignVersion',
+	'activateCompanyComplianceSystem', 'deactivateCompanyComplianceSystem',
+	// Data connections (BigQuery and the like) are connected in the dashboard, and
+	// querying one returns raw rows that n8n's own database nodes already reach.
+	'listCompanyConnections', 'createCompanyConnection', 'getCompanyConnection',
+	'disconnectCompanyConnection', 'queryCompanyConnection',
+	// BeeL's own automations (flows, runs, approvals, sheets): a workflow engine of its
+	// own, driven from the BeeL app. Its approval events still reach the Trigger.
+	'listNodes', 'listFlows', 'checkFlow', 'getFlow', 'saveFlow', 'runFlow',
+	'listFlowRuns', 'getFlowRun', 'listFlowRunInvoices', 'getFlowRunStepInput', 'getFlowRunStepOutput',
+	'getFlowRunStepInputFull', 'getFlowRunStepOutputFull', 'listSheets', 'putSheet', 'listSheetRows',
+	'listSheetLoads', 'loadSheet', 'startInstallation', 'completeInstallation', 'getInstallation',
+	'listApprovals', 'getApproval', 'decideApproval',
 	// Ending or re-levelling the management of a provisioned account. Left out
 	// deliberately: offboarding is as automatable as onboarding, but these are
 	// destructive over someone else's fiscal data and rare enough that doing them
@@ -245,6 +276,7 @@ export const EXCLUDED_OPERATION_IDS = [
 	// reach. Occasional, and done by a person, not by a workflow.
 	'listAccountMembers', 'getAccountMember', 'patchAccountMember', 'deleteAccountMember',
 	'listAccountMemberGrants', 'putAccountMemberGrant', 'deleteAccountMemberGrant', 'putAccountOwner',
+	'replaceAccountMemberGrants',
 	'listAccountInvitations', 'createAccountInvitation', 'getAccountInvitation', 'deleteAccountInvitation',
 	// Observability: request and email delivery logs, read in the dashboard when
 	// debugging rather than driven from a workflow.
