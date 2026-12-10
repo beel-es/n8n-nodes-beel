@@ -628,6 +628,21 @@ export const WEBHOOK_EVENTS = [
 		description: 'An invoice reply was deleted',
 	},
 	{
+		name: 'Payment Event Payment Completed',
+		value: 'payment_event.payment_completed',
+		description: 'A payment of the company was received, with or without an invoice',
+	},
+	{
+		name: 'Payment Event Needs Action',
+		value: 'payment_event.needs_action',
+		description: 'A payment movement asks you to act',
+	},
+	{
+		name: 'Payment Event Money Returned',
+		value: 'payment_event.money_returned',
+		description: 'Money went back to the payer through a completed refund',
+	},
+	{
 		name: 'Connection Connected',
 		value: 'connection.connected',
 		description: 'A service was connected to a company',
