@@ -23,10 +23,10 @@ export const RESOURCES: Array<{ resource: string; displayName: string; tags: str
 	{ resource: 'recurringInvoice', displayName: 'Recurring Invoice', tags: ['CompanyRecurringInvoices'] },
 	{ resource: 'configuration', displayName: 'Configuration', tags: ['CompanyTaxConfiguration', 'CompanyVeriFactuConfiguration', 'CompanyCompliance', 'TaxTypes', 'InvoiceCustomization'] },
 	{ resource: 'nif', displayName: 'NIF', tags: ['NIF'] },
-	{ resource: 'company', displayName: 'Company', tags: ['AccountCompanies', 'Company', 'CompanyRepresentation', 'CompanyFiscalSummary'] },
-	{ resource: 'account', displayName: 'Account', tags: ['Provisioning', 'Accounts'] },
+	{ resource: 'company', displayName: 'Company', tags: ['AccountCompanies', 'Company', 'CompanyRepresentation', 'CompanyFiscalSummary', 'CompanyMetrics'] },
+	{ resource: 'account', displayName: 'Account', tags: ['Provisioning', 'Accounts', 'AccountMetrics'] },
 	{ resource: 'paymentConnection', displayName: 'Payment Connection', tags: ['CompanyPaymentConnections'] },
-	{ resource: 'paymentEvent', displayName: 'Payment Event', tags: ['CompanyPaymentEvents'] },
+	{ resource: 'paymentEvent', displayName: 'Payment Event', tags: ['CompanyPaymentEvents', 'AccountPaymentEvents'] },
 	{ resource: 'invoiceReply', displayName: 'Invoice Reply', tags: ['CompanyInvoiceReplies'] },
 ];
 
@@ -135,6 +135,7 @@ export const OPERATION_NAMES: Record<string, string> = {
 	getCompanyIssuingReadiness: 'getIssuingReadiness',
 	listCompanyStats: 'getStats',
 	getCompanyFiscalSummary: 'getFiscalSummary',
+	getCompanyMetrics: 'getMetrics',
 	// Account (provisioning). A platform — tax advisory firm, SaaS, marketplace — creates
 	// and hands over accounts by API, repeatedly. `provisionAccount` is
 	// idempotent by `external_ref`, so a re-run never duplicates one.
@@ -142,6 +143,7 @@ export const OPERATION_NAMES: Record<string, string> = {
 	listAccounts: 'getAll',
 	getAccount: 'get',
 	getAccountUsage: 'getUsage',
+	getAccountMetrics: 'getMetrics',
 	// Claim tokens expire after 30 days and re-issuing invalidates the previous
 	// one, so a portfolio needs to re-send them on a schedule.
 	createAccountClaimToken: 'createClaimToken',
@@ -156,6 +158,10 @@ export const OPERATION_NAMES: Record<string, string> = {
 	// collection and sifting on `needs_action` — which is why these are exposed.
 	listCompanyPaymentEvents: 'getAll',
 	getCompanyPaymentEvent: 'get',
+	// The same events across the whole company or account, without going connection
+	// by connection.
+	listAllCompanyPaymentEvents: 'getAllInCompany',
+	listAccountPaymentEvents: 'getAllInAccount',
 	retryCompanyPaymentEvent: 'retry',
 	generateCompanyPaymentEventDraft: 'generateDraft',
 	// Closing an event by hand: resolved when it was invoiced outside BeeL,
@@ -278,6 +284,14 @@ export const EXCLUDED_OPERATION_IDS = [
 	'listAccountMemberGrants', 'putAccountMemberGrant', 'deleteAccountMemberGrant', 'putAccountOwner',
 	'replaceAccountMemberGrants',
 	'listAccountInvitations', 'createAccountInvitation', 'getAccountInvitation', 'deleteAccountInvitation',
+	// Received invoices and inboxes: not part of the public API reference yet, so
+	// the node does not expose them.
+	'listReceivedInvoices', 'createReceivedInvoice', 'getReceivedInvoice', 'patchReceivedInvoice',
+	'validateReceivedInvoice', 'rejectReceivedInvoice', 'listReceivedInvoicePayments',
+	'createReceivedInvoicePayment', 'deleteReceivedInvoicePayment',
+	'listInboxes', 'createInbox', 'getInbox', 'patchInbox', 'deleteInbox',
+	'listInboxItems', 'uploadInboxItem', 'getInboxItem', 'getInboxItemFile', 'convertInboxItem',
+	'listAccountInboxItems', 'assignAccountInboxItem',
 	// Observability: request and email delivery logs, read in the dashboard when
 	// debugging rather than driven from a workflow.
 	'listAccountRequestLogs', 'getAccountRequestLog',
