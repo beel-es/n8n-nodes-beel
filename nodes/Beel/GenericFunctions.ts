@@ -648,6 +648,21 @@ export const WEBHOOK_EVENTS = [
 		description: 'A pending automation approval is about to expire',
 	},
 	{
+		name: 'Payment Event Payment Completed',
+		value: 'payment_event.payment_completed',
+		description: 'A payment of the company was received, with or without an invoice',
+	},
+	{
+		name: 'Payment Event Needs Action',
+		value: 'payment_event.needs_action',
+		description: 'A payment movement asks you to act',
+	},
+	{
+		name: 'Payment Event Money Returned',
+		value: 'payment_event.money_returned',
+		description: 'Money went back to the payer through a completed refund',
+	},
+	{
 		name: 'Automation Approval Resolved',
 		value: 'automation.approval.resolved',
 		description: 'An automation approval was approved, rejected, expired or became stale',

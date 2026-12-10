@@ -23,10 +23,10 @@ export const RESOURCES: Array<{ resource: string; displayName: string; tags: str
 	{ resource: 'recurringInvoice', displayName: 'Recurring Invoice', tags: ['CompanyRecurringInvoices'] },
 	{ resource: 'configuration', displayName: 'Configuration', tags: ['CompanyTaxConfiguration', 'CompanyVeriFactuConfiguration', 'CompanyCompliance', 'TaxTypes', 'InvoiceCustomization'] },
 	{ resource: 'nif', displayName: 'NIF', tags: ['NIF'] },
-	{ resource: 'company', displayName: 'Company', tags: ['AccountCompanies', 'Company', 'CompanyRepresentation', 'CompanyFiscalSummary'] },
-	{ resource: 'account', displayName: 'Account', tags: ['Provisioning', 'Accounts'] },
+	{ resource: 'company', displayName: 'Company', tags: ['AccountCompanies', 'Company', 'CompanyRepresentation', 'CompanyFiscalSummary', 'CompanyMetrics'] },
+	{ resource: 'account', displayName: 'Account', tags: ['Provisioning', 'Accounts', 'AccountMetrics'] },
 	{ resource: 'paymentConnection', displayName: 'Payment Connection', tags: ['CompanyPaymentConnections'] },
-	{ resource: 'paymentEvent', displayName: 'Payment Event', tags: ['CompanyPaymentEvents'] },
+	{ resource: 'paymentEvent', displayName: 'Payment Event', tags: ['CompanyPaymentEvents', 'AccountPaymentEvents'] },
 	{ resource: 'invoiceReply', displayName: 'Invoice Reply', tags: ['CompanyInvoiceReplies'] },
 ];
 
@@ -171,6 +171,12 @@ export const OPERATION_NAMES: Record<string, string> = {
 	createCompanyInvoiceReply: 'create',
 	deleteCompanyInvoiceReply: 'delete',
 	getCompanyInvoiceReplyAttachment: 'getAttachment',
+	// Every payment event of a company or of an account, not only those of one connection.
+	listAllCompanyPaymentEvents: 'getAllForCompany',
+	listAccountPaymentEvents: 'getAllForAccount',
+	// What a company, or every company of an account, invoiced and collected over a period.
+	getCompanyMetrics: 'getMetrics',
+	getAccountMetrics: 'getMetrics',
 };
 
 /**
@@ -282,6 +288,15 @@ export const EXCLUDED_OPERATION_IDS = [
 	// debugging rather than driven from a workflow.
 	'listAccountRequestLogs', 'getAccountRequestLog',
 	'listAccountEmailDeliveries', 'getAccountEmailDeliveryIndicators', 'getAccountEmailDelivery',
+	// Received invoices, inboxes and inbox documents: the contract marks them
+	// `x-scalar-ignore` (not served yet), so an operation here would answer 404.
+	// Move them into OPERATION_NAMES when the contract stops hiding them.
+	'listReceivedInvoices', 'createReceivedInvoice', 'getReceivedInvoice', 'patchReceivedInvoice',
+	'validateReceivedInvoice', 'rejectReceivedInvoice', 'listReceivedInvoicePayments',
+	'createReceivedInvoicePayment', 'deleteReceivedInvoicePayment',
+	'listInboxes', 'createInbox', 'getInbox', 'patchInbox', 'deleteInbox',
+	'listInboxItems', 'uploadInboxItem', 'getInboxItem', 'getInboxItemFile', 'convertInboxItem',
+	'listAccountInboxItems', 'assignAccountInboxItem',
 ];
 
 /**

@@ -542,6 +542,36 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					}
 				],
 				"default": "desc"
+			},
+			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "Start of the date range, inclusive (YYYY-MM-DD)",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "End of the date range, inclusive (YYYY-MM-DD)",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "q",
+				"apiName": "q",
+				"displayName": "Search Query",
+				"description": "Free-text search",
+				"type": "string",
+				"default": ""
 			}
 		],
 		"optionalCollectionName": "options",
@@ -576,7 +606,10 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			"metadata",
 			"custom_fields",
 			"sort_by",
-			"sort_order"
+			"sort_order",
+			"from",
+			"to",
+			"q"
 		],
 		"paginated": true,
 		"isList": true,
@@ -5904,7 +5937,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "getPreview",
 		"displayName": "Get Preview",
 		"action": "Get the preview image URL of an invoice",
-		"description": "Returns a temporary pre-signed URL, valid for five minutes, to a WebP preview image of the invoice, suitable for inline rendering",
+		"description": "Returns a temporary pre-signed URL, valid for five minutes, to a PNG preview image of the invoice, suitable for inline rendering",
 		"operationId": "getCompanyInvoicePreview",
 		"method": "GET",
 		"path": "/v1/companies/{company_id}/invoices/{invoice_id}/preview",
@@ -12895,10 +12928,32 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"optionalFields": [],
 		"filters": [
 			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "First day of the period, inclusive, as `YYYY-MM-DD` (a day in Europe/Madrid); the response returns it as `queried_period.start_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "Last day of the period, inclusive, as `YYYY-MM-DD`; the response returns it as `queried_period.end_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
 				"name": "start_date",
 				"apiName": "start_date",
 				"displayName": "Start Date",
-				"description": "Period start date (inclusive), as `YYYY-MM-DD`",
+				"description": "Replaced by `from`, which takes precedence when both are sent",
 				"validation": {
 					"format": "date"
 				},
@@ -12909,7 +12964,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "end_date",
 				"apiName": "end_date",
 				"displayName": "End Date",
-				"description": "Period end date (inclusive), as `YYYY-MM-DD`",
+				"description": "Replaced by `to`, which takes precedence when both are sent",
 				"validation": {
 					"format": "date"
 				},
@@ -12937,9 +12992,163 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		],
 		"optionalCollectionName": "options",
 		"queryParamNames": [
+			"from",
+			"to",
 			"start_date",
 			"end_date",
 			"include"
+		],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "company",
+		"operation": "getMetrics",
+		"displayName": "Get Metrics",
+		"action": "Get the metrics of a company",
+		"description": "Returns what a company invoiced and collected over a period, in total and over time",
+		"operationId": "getCompanyMetrics",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/metrics",
+		"pathParams": [],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [
+			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "First day of the period, inclusive, as `YYYY-MM-DD` (a day in Europe/Madrid); the response returns it as `queried_period.start_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "Last day of the period, inclusive, as `YYYY-MM-DD`; the response returns it as `queried_period.end_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "granularity",
+				"apiName": "granularity",
+				"displayName": "Granularity",
+				"description": "Length of each entry of `points`; the first and last points are cut to the period you asked for",
+				"type": "options",
+				"options": [
+					{
+						"name": "Day",
+						"value": "day"
+					},
+					{
+						"name": "Week",
+						"value": "week"
+					},
+					{
+						"name": "Month",
+						"value": "month"
+					}
+				],
+				"default": "month"
+			},
+			{
+				"name": "group_by",
+				"apiName": "group_by",
+				"displayName": "Group By",
+				"description": "Dimension that splits the figures into `groups`",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "Company",
+						"value": "company"
+					},
+					{
+						"name": "Customer",
+						"value": "customer"
+					},
+					{
+						"name": "Series",
+						"value": "series"
+					},
+					{
+						"name": "Currency",
+						"value": "currency"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "metrics",
+				"apiName": "metrics",
+				"displayName": "Metrics",
+				"description": "Figures to return, separated by commas (`metrics=total_invoiced,total_collected`)",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "Total Invoiced",
+						"value": "total_invoiced"
+					},
+					{
+						"name": "Total Invoiced With Disbursements",
+						"value": "total_invoiced_with_disbursements"
+					},
+					{
+						"name": "Total Invoices",
+						"value": "total_invoices"
+					},
+					{
+						"name": "Total Customers",
+						"value": "total_customers"
+					},
+					{
+						"name": "Total Collected",
+						"value": "total_collected"
+					},
+					{
+						"name": "Amount Pending Collection",
+						"value": "amount_pending_collection"
+					},
+					{
+						"name": "Amount Overdue",
+						"value": "amount_overdue"
+					},
+					{
+						"name": "Total Money Returned",
+						"value": "total_money_returned"
+					},
+					{
+						"name": "Total Fee Amount",
+						"value": "total_fee_amount"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			}
+		],
+		"optionalCollectionName": "options",
+		"queryParamNames": [
+			"from",
+			"to",
+			"granularity",
+			"group_by",
+			"metrics"
 		],
 		"paginated": false,
 		"isList": false,
@@ -13911,6 +14120,158 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"listKey": ""
 	},
 	{
+		"resource": "account",
+		"operation": "getMetrics",
+		"displayName": "Get Metrics",
+		"action": "Get the metrics of an account",
+		"description": "Returns the company operation's invoice figures, added up over every company of the account you reach (per company with `group_by=company`); payment figures answer `501`",
+		"operationId": "getAccountMetrics",
+		"method": "GET",
+		"path": "/v1/accounts/{account_id}/metrics",
+		"pathParams": [],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [
+			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "First day of the period, inclusive, as `YYYY-MM-DD` (a day in Europe/Madrid); the response returns it as `queried_period.start_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "Last day of the period, inclusive, as `YYYY-MM-DD`; the response returns it as `queried_period.end_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "granularity",
+				"apiName": "granularity",
+				"displayName": "Granularity",
+				"description": "Length of each entry of `points`; the first and last points are cut to the period you asked for",
+				"type": "options",
+				"options": [
+					{
+						"name": "Day",
+						"value": "day"
+					},
+					{
+						"name": "Week",
+						"value": "week"
+					},
+					{
+						"name": "Month",
+						"value": "month"
+					}
+				],
+				"default": "month"
+			},
+			{
+				"name": "group_by",
+				"apiName": "group_by",
+				"displayName": "Group By",
+				"description": "Dimension that splits the figures into `groups`",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "Company",
+						"value": "company"
+					},
+					{
+						"name": "Customer",
+						"value": "customer"
+					},
+					{
+						"name": "Series",
+						"value": "series"
+					},
+					{
+						"name": "Currency",
+						"value": "currency"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "metrics",
+				"apiName": "metrics",
+				"displayName": "Metrics",
+				"description": "Figures to return, separated by commas (`metrics=total_invoiced,total_collected`)",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "Total Invoiced",
+						"value": "total_invoiced"
+					},
+					{
+						"name": "Total Invoiced With Disbursements",
+						"value": "total_invoiced_with_disbursements"
+					},
+					{
+						"name": "Total Invoices",
+						"value": "total_invoices"
+					},
+					{
+						"name": "Total Customers",
+						"value": "total_customers"
+					},
+					{
+						"name": "Total Collected",
+						"value": "total_collected"
+					},
+					{
+						"name": "Amount Pending Collection",
+						"value": "amount_pending_collection"
+					},
+					{
+						"name": "Amount Overdue",
+						"value": "amount_overdue"
+					},
+					{
+						"name": "Total Money Returned",
+						"value": "total_money_returned"
+					},
+					{
+						"name": "Total Fee Amount",
+						"value": "total_fee_amount"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			}
+		],
+		"optionalCollectionName": "options",
+		"queryParamNames": [
+			"from",
+			"to",
+			"granularity",
+			"group_by",
+			"metrics"
+		],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
 		"resource": "paymentConnection",
 		"operation": "getAll",
 		"displayName": "Get Many",
@@ -14527,7 +14888,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "disconnect",
 		"displayName": "Disconnect",
 		"action": "Disconnect the payment provider of a NIF",
-		"description": "Disconnects a payment connection of a company your account owns or manages: auto-invoicing stops at once and the stored credentials are deleted",
+		"description": "Disconnects a payment connection of a company your account owns or manages: auto-invoicing stops at once",
 		"operationId": "disconnectCompanyPaymentConnection",
 		"method": "DELETE",
 		"path": "/v1/companies/{company_id}/payment-connections/{connection_id}",
@@ -14725,7 +15086,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "min_amount",
 				"apiName": "min_amount",
 				"displayName": "Min Amount",
-				"description": "Keep only the events whose `amount` is at or above this value",
+				"description": "Replaced by `amount_min`, which takes precedence",
 				"validation": {
 					"minimum": 0
 				},
@@ -14736,7 +15097,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "max_amount",
 				"apiName": "max_amount",
 				"displayName": "Max Amount",
-				"description": "Keep only the events whose `amount` is at or below this value",
+				"description": "Replaced by `amount_max`, which takes precedence",
 				"validation": {
 					"minimum": 0
 				},
@@ -14800,6 +15161,28 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"description": "Return one row per money movement instead of one row per event",
 				"type": "boolean",
 				"default": false
+			},
+			{
+				"name": "amount_min",
+				"apiName": "amount_min",
+				"displayName": "Amount Min",
+				"description": "Keep only the events whose `amount` is at or above this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
+			},
+			{
+				"name": "amount_max",
+				"apiName": "amount_max",
+				"displayName": "Amount Max",
+				"description": "Keep only the events whose `amount` is at or below this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
 			}
 		],
 		"optionalCollectionName": "options",
@@ -14815,7 +15198,9 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			"to",
 			"q",
 			"include_discarded",
-			"charges_only"
+			"charges_only",
+			"amount_min",
+			"amount_max"
 		],
 		"paginated": true,
 		"isList": true,
@@ -15100,6 +15485,652 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"filters": [],
 		"optionalCollectionName": "options",
 		"queryParamNames": [],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "paymentEvent",
+		"operation": "getAllForCompany",
+		"displayName": "Get All For Company",
+		"action": "List the payment events of a company",
+		"description": "Lists the payment events a company received through all its payment connections: each money movement in at most two rows, its outcome and, when any of its events requires action, its incident",
+		"operationId": "listAllCompanyPaymentEvents",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/payment-events",
+		"pathParams": [],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [
+			{
+				"name": "status",
+				"apiName": "status",
+				"displayName": "Status",
+				"description": "Keep only the events in these processing states",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "RECEIVED",
+						"value": "RECEIVED",
+						"description": "queued, awaiting processing"
+					},
+					{
+						"name": "PROCESSING",
+						"value": "PROCESSING",
+						"description": "in flight"
+					},
+					{
+						"name": "PROCESSED",
+						"value": "PROCESSED",
+						"description": "invoice was created (`invoice_id` is set)"
+					},
+					{
+						"name": "FAILED",
+						"value": "FAILED",
+						"description": "processing failed (see failure_reason / failure_message)"
+					},
+					{
+						"name": "SKIPPED",
+						"value": "SKIPPED",
+						"description": "filtered out by user rules (see skip_reason)"
+					},
+					{
+						"name": "MANUALLY RESOLVED",
+						"value": "MANUALLY_RESOLVED",
+						"description": "operator marked it as resolved outside BeeL — terminal"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "failure_reason",
+				"apiName": "failure_reason",
+				"displayName": "Failure Reason",
+				"description": "Keep only the events that did not complete for these reasons",
+				"type": "string",
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "failure_category",
+				"apiName": "failure_category",
+				"displayName": "Failure Category",
+				"description": "Keep only the events that did not complete for a cause in these categories",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "USER CONFIGURATION",
+						"value": "USER_CONFIGURATION",
+						"description": "your configuration stopped it (filters, missing series)"
+					},
+					{
+						"name": "PROVIDER DATA",
+						"value": "PROVIDER_DATA",
+						"description": "the provider data was insufficient or inconsistent"
+					},
+					{
+						"name": "DOMAIN RULE",
+						"value": "DOMAIN_RULE",
+						"description": "an invoicing rule forbade it — permanent, retrying changes nothing"
+					},
+					{
+						"name": "INFRASTRUCTURE",
+						"value": "INFRASTRUCTURE",
+						"description": "a transient failure; retrying may work"
+					},
+					{
+						"name": "SYSTEM ERROR",
+						"value": "SYSTEM_ERROR",
+						"description": "a defect on our side"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "connection_id",
+				"apiName": "connection_id",
+				"displayName": "Connection ID",
+				"description": "Keeps only the payment events received through this payment connection",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "options",
+				"loadOptionsMethod": "getPaymentConnections",
+				"default": ""
+			},
+			{
+				"name": "amount_min",
+				"apiName": "amount_min",
+				"displayName": "Amount Min",
+				"description": "Keep only the events whose `amount` is at or above this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
+			},
+			{
+				"name": "amount_max",
+				"apiName": "amount_max",
+				"displayName": "Amount Max",
+				"description": "Keep only the events whose `amount` is at or below this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
+			},
+			{
+				"name": "needs_action",
+				"apiName": "needs_action",
+				"displayName": "Needs Action",
+				"description": "`true` keeps only the events still worth acting on; `false`, only the ones that are not",
+				"type": "boolean",
+				"default": false
+			},
+			{
+				"name": "outcome",
+				"apiName": "outcome",
+				"displayName": "Outcome",
+				"description": "Keep only the payment events with these `outcome` values",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "INVOICED",
+						"value": "INVOICED",
+						"description": "an invoice was generated from the event (`invoice_id` is set)"
+					},
+					{
+						"name": "IN PROGRESS",
+						"value": "IN_PROGRESS",
+						"description": "the payment can still change, because the event is being processed or"
+					},
+					{
+						"name": "NOT INVOICED",
+						"value": "NOT_INVOICED",
+						"description": "closed without an invoice and with nothing for you to do, for example a"
+					},
+					{
+						"name": "RESOLVED",
+						"value": "RESOLVED",
+						"description": "marked as resolved outside BeeL"
+					},
+					{
+						"name": "INCIDENT",
+						"value": "INCIDENT",
+						"description": "needs your action (`needs_action` is `true`), including a charge kept as a"
+					},
+					{
+						"name": "NO CHANGE",
+						"value": "NO_CHANGE",
+						"description": "the event does not change the tax position of the payment, such as a refund"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "Keep only the events received at or after this instant",
+				"validation": {
+					"format": "date-time"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "Keep only the events received at or before this instant",
+				"validation": {
+					"format": "date-time"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "q",
+				"apiName": "q",
+				"displayName": "Search Query",
+				"description": "Free-text search over the payer name and the provider identifiers of the charge (`pi_`, `ch_`, `cs_`, `evt_`)",
+				"validation": {
+					"minLength": 1,
+					"maxLength": 200
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "include_discarded",
+				"apiName": "include_discarded",
+				"displayName": "Include Discarded",
+				"description": "Include the events you discarded",
+				"type": "boolean",
+				"default": false
+			},
+			{
+				"name": "sort_by",
+				"apiName": "sort_by",
+				"displayName": "Sort By",
+				"description": "Field to sort by",
+				"type": "options",
+				"options": [
+					{
+						"name": "Received At",
+						"value": "received_at"
+					},
+					{
+						"name": "Amount",
+						"value": "amount"
+					}
+				],
+				"default": "received_at"
+			},
+			{
+				"name": "sort_order",
+				"apiName": "sort_order",
+				"displayName": "Sort Order",
+				"description": "Sort order direction",
+				"type": "options",
+				"options": [
+					{
+						"name": "Asc",
+						"value": "asc"
+					},
+					{
+						"name": "Desc",
+						"value": "desc"
+					}
+				],
+				"default": "desc"
+			},
+			{
+				"name": "limit",
+				"apiName": "limit",
+				"displayName": "Limit",
+				"description": "Maximum number of payment events per page (1-100)",
+				"validation": {
+					"minimum": 1,
+					"maximum": 100
+				},
+				"type": "number",
+				"default": 20,
+				"numberPrecision": 0
+			},
+			{
+				"name": "cursor",
+				"apiName": "cursor",
+				"displayName": "Cursor",
+				"description": "Opaque cursor from the `next_cursor` of the previous page",
+				"type": "string",
+				"default": ""
+			}
+		],
+		"optionalCollectionName": "options",
+		"queryParamNames": [
+			"status",
+			"failure_reason",
+			"failure_category",
+			"connection_id",
+			"amount_min",
+			"amount_max",
+			"needs_action",
+			"outcome",
+			"from",
+			"to",
+			"q",
+			"include_discarded",
+			"sort_by",
+			"sort_order",
+			"limit",
+			"cursor"
+		],
+		"paginated": false,
+		"isList": false,
+		"listKey": ""
+	},
+	{
+		"resource": "paymentEvent",
+		"operation": "getAllForAccount",
+		"displayName": "Get All For Account",
+		"action": "List the payment events of an account",
+		"description": "Lists the payment events received by every company of the account you reach, through all their payment connections, with the same filters and statistics as the company operation",
+		"operationId": "listAccountPaymentEvents",
+		"method": "GET",
+		"path": "/v1/accounts/{account_id}/payment-events",
+		"pathParams": [],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [
+			{
+				"name": "company_id",
+				"apiName": "company_id",
+				"displayName": "Company ID",
+				"description": "Keeps only the payment events of this company",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "status",
+				"apiName": "status",
+				"displayName": "Status",
+				"description": "Keep only the events in these processing states",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "RECEIVED",
+						"value": "RECEIVED",
+						"description": "queued, awaiting processing"
+					},
+					{
+						"name": "PROCESSING",
+						"value": "PROCESSING",
+						"description": "in flight"
+					},
+					{
+						"name": "PROCESSED",
+						"value": "PROCESSED",
+						"description": "invoice was created (`invoice_id` is set)"
+					},
+					{
+						"name": "FAILED",
+						"value": "FAILED",
+						"description": "processing failed (see failure_reason / failure_message)"
+					},
+					{
+						"name": "SKIPPED",
+						"value": "SKIPPED",
+						"description": "filtered out by user rules (see skip_reason)"
+					},
+					{
+						"name": "MANUALLY RESOLVED",
+						"value": "MANUALLY_RESOLVED",
+						"description": "operator marked it as resolved outside BeeL — terminal"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "failure_reason",
+				"apiName": "failure_reason",
+				"displayName": "Failure Reason",
+				"description": "Keep only the events that did not complete for these reasons",
+				"type": "string",
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "failure_category",
+				"apiName": "failure_category",
+				"displayName": "Failure Category",
+				"description": "Keep only the events that did not complete for a cause in these categories",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "USER CONFIGURATION",
+						"value": "USER_CONFIGURATION",
+						"description": "your configuration stopped it (filters, missing series)"
+					},
+					{
+						"name": "PROVIDER DATA",
+						"value": "PROVIDER_DATA",
+						"description": "the provider data was insufficient or inconsistent"
+					},
+					{
+						"name": "DOMAIN RULE",
+						"value": "DOMAIN_RULE",
+						"description": "an invoicing rule forbade it — permanent, retrying changes nothing"
+					},
+					{
+						"name": "INFRASTRUCTURE",
+						"value": "INFRASTRUCTURE",
+						"description": "a transient failure; retrying may work"
+					},
+					{
+						"name": "SYSTEM ERROR",
+						"value": "SYSTEM_ERROR",
+						"description": "a defect on our side"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "connection_id",
+				"apiName": "connection_id",
+				"displayName": "Connection ID",
+				"description": "Keeps only the payment events received through this payment connection",
+				"validation": {
+					"format": "uuid"
+				},
+				"type": "options",
+				"loadOptionsMethod": "getPaymentConnections",
+				"default": ""
+			},
+			{
+				"name": "amount_min",
+				"apiName": "amount_min",
+				"displayName": "Amount Min",
+				"description": "Keep only the events whose `amount` is at or above this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
+			},
+			{
+				"name": "amount_max",
+				"apiName": "amount_max",
+				"displayName": "Amount Max",
+				"description": "Keep only the events whose `amount` is at or below this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
+			},
+			{
+				"name": "needs_action",
+				"apiName": "needs_action",
+				"displayName": "Needs Action",
+				"description": "`true` keeps only the events still worth acting on; `false`, only the ones that are not",
+				"type": "boolean",
+				"default": false
+			},
+			{
+				"name": "outcome",
+				"apiName": "outcome",
+				"displayName": "Outcome",
+				"description": "Keep only the payment events with these `outcome` values",
+				"type": "options",
+				"options": [
+					{
+						"name": "— Not set —",
+						"value": ""
+					},
+					{
+						"name": "INVOICED",
+						"value": "INVOICED",
+						"description": "an invoice was generated from the event (`invoice_id` is set)"
+					},
+					{
+						"name": "IN PROGRESS",
+						"value": "IN_PROGRESS",
+						"description": "the payment can still change, because the event is being processed or"
+					},
+					{
+						"name": "NOT INVOICED",
+						"value": "NOT_INVOICED",
+						"description": "closed without an invoice and with nothing for you to do, for example a"
+					},
+					{
+						"name": "RESOLVED",
+						"value": "RESOLVED",
+						"description": "marked as resolved outside BeeL"
+					},
+					{
+						"name": "INCIDENT",
+						"value": "INCIDENT",
+						"description": "needs your action (`needs_action` is `true`), including a charge kept as a"
+					},
+					{
+						"name": "NO CHANGE",
+						"value": "NO_CHANGE",
+						"description": "the event does not change the tax position of the payment, such as a refund"
+					}
+				],
+				"multipleValues": true,
+				"default": []
+			},
+			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "Keep only the events received at or after this instant",
+				"validation": {
+					"format": "date-time"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "Keep only the events received at or before this instant",
+				"validation": {
+					"format": "date-time"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "q",
+				"apiName": "q",
+				"displayName": "Search Query",
+				"description": "Free-text search over the payer name and the provider identifiers of the charge (`pi_`, `ch_`, `cs_`, `evt_`)",
+				"validation": {
+					"minLength": 1,
+					"maxLength": 200
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "include_discarded",
+				"apiName": "include_discarded",
+				"displayName": "Include Discarded",
+				"description": "Include the events you discarded",
+				"type": "boolean",
+				"default": false
+			},
+			{
+				"name": "sort_by",
+				"apiName": "sort_by",
+				"displayName": "Sort By",
+				"description": "Field to sort by",
+				"type": "options",
+				"options": [
+					{
+						"name": "Received At",
+						"value": "received_at"
+					},
+					{
+						"name": "Amount",
+						"value": "amount"
+					}
+				],
+				"default": "received_at"
+			},
+			{
+				"name": "sort_order",
+				"apiName": "sort_order",
+				"displayName": "Sort Order",
+				"description": "Sort order direction",
+				"type": "options",
+				"options": [
+					{
+						"name": "Asc",
+						"value": "asc"
+					},
+					{
+						"name": "Desc",
+						"value": "desc"
+					}
+				],
+				"default": "desc"
+			},
+			{
+				"name": "limit",
+				"apiName": "limit",
+				"displayName": "Limit",
+				"description": "Maximum number of payment events per page (1-100)",
+				"validation": {
+					"minimum": 1,
+					"maximum": 100
+				},
+				"type": "number",
+				"default": 20,
+				"numberPrecision": 0
+			},
+			{
+				"name": "cursor",
+				"apiName": "cursor",
+				"displayName": "Cursor",
+				"description": "Opaque cursor from the `next_cursor` of the previous page",
+				"type": "string",
+				"default": ""
+			}
+		],
+		"optionalCollectionName": "options",
+		"queryParamNames": [
+			"company_id",
+			"status",
+			"failure_reason",
+			"failure_category",
+			"connection_id",
+			"amount_min",
+			"amount_max",
+			"needs_action",
+			"outcome",
+			"from",
+			"to",
+			"q",
+			"include_discarded",
+			"sort_by",
+			"sort_order",
+			"limit",
+			"cursor"
+		],
 		"paginated": false,
 		"isList": false,
 		"listKey": ""
@@ -15551,6 +16582,9 @@ export const CONTRACT_WEBHOOK_EVENTS: string[] = [
 	"email_domain.removed",
 	"connection.connected",
 	"connection.disconnected",
+	"payment_event.payment_completed",
+	"payment_event.needs_action",
+	"payment_event.money_returned",
 	"invoice.reply.received",
 	"invoice.reply.deleted",
 	"invoice.email.bounced",

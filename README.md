@@ -24,7 +24,7 @@ n8n community node for [BeeL](https://beel.es) — invoicing for self-employed p
 
 Issue invoices, keep customers and products in sync, onboard new NIFs, and react to AEAT decisions, without writing a single HTTP request.
 
-- **BeeL** — 83 operations across invoices, recurring invoices, customers, products, series, companies, accounts, payment connections, configuration and NIF validation
+- **BeeL** — 95 operations across invoices, recurring invoices, customers, products, series, companies, accounts, payment connections and events, configuration and NIF validation
 - **BeeL Trigger** — starts a workflow when BeeL emits an event, with the delivery's HMAC-SHA256 signature verified before anything runs
 - Every field constraint comes from BeeL's OpenAPI contract and is checked before the request leaves n8n
 - Multi-NIF aware, idempotent, no runtime dependencies
@@ -240,7 +240,7 @@ Two operations are hand-written, because they move a file rather than JSON: the 
 ### Tests
 
 ```bash
-npm test              # 83 tests
+npm test              # 106 tests
 npm run test:watch
 npm run test:coverage
 ```

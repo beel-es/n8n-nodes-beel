@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Sync with the API contract of the 2026-12-10 release.
+
+### Added
+
+- **Payment Event → Get All For Company** and **Get All For Account**: every payment event, not only those of one connection.
+- **Company → Get Metrics** and **Account → Get Metrics**: what was invoiced and collected over a period.
+- **BeeL Trigger**: `payment_event.payment_completed`, `payment_event.needs_action` and `payment_event.money_returned`.
+
+### Not exposed
+
+Received invoices, inboxes and inbox documents: the contract marks them as not served yet. They are listed in `scripts/config.ts` with the reason.
+
 ## 0.5.0
 
 Sync with the API contract of the next release. Publish it once that contract is in production: until then the new operations answer `404`.
