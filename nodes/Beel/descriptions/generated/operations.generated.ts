@@ -542,6 +542,36 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					}
 				],
 				"default": "desc"
+			},
+			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "Start of the date range, inclusive (YYYY-MM-DD)",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "End of the date range, inclusive (YYYY-MM-DD)",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "q",
+				"apiName": "q",
+				"displayName": "Search Query",
+				"description": "Free-text search",
+				"type": "string",
+				"default": ""
 			}
 		],
 		"optionalCollectionName": "options",
@@ -576,7 +606,10 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			"metadata",
 			"custom_fields",
 			"sort_by",
-			"sort_order"
+			"sort_order",
+			"from",
+			"to",
+			"q"
 		],
 		"paginated": true,
 		"isList": true,
@@ -5904,7 +5937,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "getPreview",
 		"displayName": "Get Preview",
 		"action": "Get the preview image URL of an invoice",
-		"description": "Returns a temporary pre-signed URL, valid for five minutes, to a WebP preview image of the invoice, suitable for inline rendering",
+		"description": "Returns a temporary pre-signed URL, valid for five minutes, to a PNG preview image of the invoice, suitable for inline rendering",
 		"operationId": "getCompanyInvoicePreview",
 		"method": "GET",
 		"path": "/v1/companies/{company_id}/invoices/{invoice_id}/preview",
@@ -12895,10 +12928,32 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"optionalFields": [],
 		"filters": [
 			{
+				"name": "from",
+				"apiName": "from",
+				"displayName": "From",
+				"description": "First day of the period, inclusive, as `YYYY-MM-DD` (a day in Europe/Madrid); the response returns it as `queried_period.start_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "to",
+				"apiName": "to",
+				"displayName": "To",
+				"description": "Last day of the period, inclusive, as `YYYY-MM-DD`; the response returns it as `queried_period.end_date`",
+				"validation": {
+					"format": "date"
+				},
+				"type": "string",
+				"default": ""
+			},
+			{
 				"name": "start_date",
 				"apiName": "start_date",
 				"displayName": "Start Date",
-				"description": "Period start date (inclusive), as `YYYY-MM-DD`",
+				"description": "Replaced by `from`, which takes precedence when both are sent",
 				"validation": {
 					"format": "date"
 				},
@@ -12909,7 +12964,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "end_date",
 				"apiName": "end_date",
 				"displayName": "End Date",
-				"description": "Period end date (inclusive), as `YYYY-MM-DD`",
+				"description": "Replaced by `to`, which takes precedence when both are sent",
 				"validation": {
 					"format": "date"
 				},
@@ -12937,6 +12992,8 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		],
 		"optionalCollectionName": "options",
 		"queryParamNames": [
+			"from",
+			"to",
 			"start_date",
 			"end_date",
 			"include"
@@ -14527,7 +14584,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "disconnect",
 		"displayName": "Disconnect",
 		"action": "Disconnect the payment provider of a NIF",
-		"description": "Disconnects a payment connection of a company your account owns or manages: auto-invoicing stops at once and the stored credentials are deleted",
+		"description": "Disconnects a payment connection of a company your account owns or manages: auto-invoicing stops at once",
 		"operationId": "disconnectCompanyPaymentConnection",
 		"method": "DELETE",
 		"path": "/v1/companies/{company_id}/payment-connections/{connection_id}",
@@ -14725,7 +14782,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "min_amount",
 				"apiName": "min_amount",
 				"displayName": "Min Amount",
-				"description": "Keep only the events whose `amount` is at or above this value",
+				"description": "Replaced by `amount_min`, which takes precedence",
 				"validation": {
 					"minimum": 0
 				},
@@ -14736,7 +14793,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "max_amount",
 				"apiName": "max_amount",
 				"displayName": "Max Amount",
-				"description": "Keep only the events whose `amount` is at or below this value",
+				"description": "Replaced by `amount_max`, which takes precedence",
 				"validation": {
 					"minimum": 0
 				},
@@ -14800,6 +14857,28 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"description": "Return one row per money movement instead of one row per event",
 				"type": "boolean",
 				"default": false
+			},
+			{
+				"name": "amount_min",
+				"apiName": "amount_min",
+				"displayName": "Amount Min",
+				"description": "Keep only the events whose `amount` is at or above this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
+			},
+			{
+				"name": "amount_max",
+				"apiName": "amount_max",
+				"displayName": "Amount Max",
+				"description": "Keep only the events whose `amount` is at or below this value",
+				"validation": {
+					"minimum": 0
+				},
+				"type": "number",
+				"default": 0
 			}
 		],
 		"optionalCollectionName": "options",
@@ -14815,7 +14894,9 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			"to",
 			"q",
 			"include_discarded",
-			"charges_only"
+			"charges_only",
+			"amount_min",
+			"amount_max"
 		],
 		"paginated": true,
 		"isList": true,
@@ -15551,6 +15632,9 @@ export const CONTRACT_WEBHOOK_EVENTS: string[] = [
 	"email_domain.removed",
 	"connection.connected",
 	"connection.disconnected",
+	"payment_event.payment_completed",
+	"payment_event.needs_action",
+	"payment_event.money_returned",
 	"invoice.reply.received",
 	"invoice.reply.deleted",
 	"invoice.email.bounced",
