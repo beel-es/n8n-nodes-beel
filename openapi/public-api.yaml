@@ -91,11 +91,13 @@ info:
     A parameter whose name or value carries a null character (U+0000, sent as `%00`) is rejected the same way,
     on every operation: `400` (`VALIDATION_ERROR`), with `error.details` naming the parameter.
 
-    **Request bodies** are read leniently where query parameters are read strictly: a JSON property the
-    operation does not declare is **ignored**, on every route, and the request proceeds as if it had not been
-    sent. No `400` and no warning header names it, so a misspelled property is silent — check the resource the
-    operation returns rather than the status code to confirm a field was applied. What is declared is judged
-    in two steps:
+    **Request bodies** get the same grace window, on every route, canonical ones included. A JSON property the
+    operation does not declare is still **ignored** and the request proceeds as if it had not been sent, but the
+    response carries one `BeeL-Warning` header per ignored property, with its path:
+    `unknown_body_property="lines[0].natur"; enforced_from="2027-03-01"` (at most ten per response). From
+    **2027-03-01** such a property is rejected with `422` (`VALIDATION_ERROR`), with `error.details` following
+    `FieldDeserializationError` and its `field` naming the same path. Keys inside an object that takes free
+    keys, such as `metadata`, are not affected. What is declared is judged in two steps:
 
     - **Shape** — the body is not JSON, or a property has the wrong type or format (a string where a number
       is expected, a date that does not parse, a malformed UUID): `400` (`INVALID_JSON_FORMAT`).
@@ -786,7 +788,7 @@ paths:
             default: desc
       responses:
         '200':
-          description: Invoice list retrieved successfully
+          description: 'Invoice list retrieved successfully. When more invoices match than the count cap, the larger of 1,000 and `(page + 1) × limit`, `pagination.total_items` is that cap and `total_items_capped` is `true`: follow `has_next`.'
           content:
             application/json:
               schema:
@@ -2391,7 +2393,7 @@ paths:
         '404':
           $ref: '#/components/responses/InvoiceNotFound'
         '409':
-          description: '`INVOICE_PDF_UNAVAILABLE`: the invoice needs its VeriFactu QR and BeeL. cannot produce its PDF because of a problem on our side. Answered immediately and without `Retry-After`: asking again does not help until support solves it. Contact support with the `meta.request_id`.'
+          description: '`INVOICE_PDF_UNAVAILABLE`: BeeL. cannot produce the invoice''s PDF because of a problem on our side. No `Retry-After`. Asking again does not help until support solves it, and the same request can keep answering this for up to 24 hours after that. Give support `meta.request_id`.'
           content:
             application/json:
               schema:
@@ -2502,6 +2504,7 @@ paths:
         - ATTACH_SOURCE_PDF_MISSING
         - ATTACH_SOURCE_ZIP_TOO_LARGE
         - AUTOMATION_HEADERS_INVALID
+        - AUTOMATION_SEND_NOT_ALLOWED
         - BAD_REQUEST
         - BUSINESS_RULE_VIOLATION
         - COMPANY_ACCESS_REVOKED
@@ -2636,7 +2639,15 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/ForbiddenCompanyWrite'
+          description: |
+            `AUTOMATION_SEND_NOT_ALLOWED` (BeeL's automations client), `INSUFFICIENT_SCOPE`
+            (`error.details.missing_scopes`), `ACTIVE_COMPANY_NOT_ACCESSIBLE` (even for a missing company),
+            `COMPANY_READ_ONLY`, `COMPANY_ACCESS_REVOKED`, `FEATURE_NOT_AVAILABLE`,
+            `API_KEY_LIVE_NOT_AVAILABLE`, `REQUEST_BLOCKED`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/InvoiceNotFound'
         '409':
@@ -2930,6 +2941,7 @@ paths:
         - CORRECTIVE_CIRCUMSTANCE_DATE_NOT_APPLICABLE
         - CORRECTIVE_CIRCUMSTANCE_DATE_OUT_OF_RANGE
         - CORRECTIVE_EXCEEDS_INVOICED_AMOUNT
+        - CORRECTIVE_LINE_NATURE_NOT_ALLOWED
         - CORRECTIVE_NOTHING_LEFT_TO_RECTIFY
         - CORRECTIVE_NOT_RECTIFIABLE
         - CORRECTIVE_ORIGINAL_NOT_FOUND
@@ -3154,6 +3166,7 @@ paths:
             - `CORRECTIVE_CIRCUMSTANCE_DATE_NOT_APPLICABLE` — `circumstance_date` was sent with `R4`, which is not an article 80 cause; drop the field or use the right code.
             - `CORRECTIVE_CIRCUMSTANCE_DATE_OUT_OF_RANGE` — `circumstance_date` is before the original's operation date or in the future; send a date between the two.
             - `CORRECTIVE_EXCEEDS_INVOICED_AMOUNT` — the PARTIAL lines take a tax rate's base below zero; `details.max_reduction` is what can still be reduced for `details.tax_group`.
+            - `CORRECTIVE_LINE_NATURE_NOT_ALLOWED` — a line carries `nature`, even as `null`; corrective lines do not take it, because each one takes the nature of the original when all its non-`SUPLIDO` lines share one. Remove `nature` from the lines.
             - `CORRECTIVE_NOTHING_LEFT_TO_RECTIFY` — earlier correctives already brought the original's balance to zero, so a TOTAL corrective (or a recipient-data correction) has nothing left to rectify.
             - `CORRECTIVE_NOT_RECTIFIABLE` — the target is itself a corrective invoice; correct the original standard or simplified invoice with a new corrective instead.
             - `CORRECTIVE_ORIGINAL_RECORD_REJECTED` — the AEAT rejected the original's registration and it has not been fixed; resubmit or correct that record before issuing a corrective.
@@ -4801,7 +4814,7 @@ paths:
             type: string
       responses:
         '200':
-          description: Invoice list retrieved successfully
+          description: 'Invoice list retrieved successfully. When more invoices match than the count cap, the larger of 1,000 and `(page + 1) × limit`, `pagination.total_items` is that cap and `total_items_capped` is `true`: follow `has_next`.'
           content:
             application/json:
               schema:
@@ -7257,7 +7270,7 @@ paths:
         '404':
           $ref: '#/components/responses/InvoiceNotFound'
         '409':
-          description: '`INVOICE_PDF_UNAVAILABLE`: the invoice needs its VeriFactu QR and BeeL. cannot produce its PDF because of a problem on our side, not in your request. Answered immediately and without `Retry-After`: asking again does not help until support solves it. Contact support with the `meta.request_id`; once it is solved, the same request returns the PDF.'
+          description: '`INVOICE_PDF_UNAVAILABLE`: BeeL. cannot produce the invoice''s PDF because of a problem on our side, not in your request. No `Retry-After`. Asking again does not help until support solves it, and the same request can keep answering this for up to 24 hours after that. Give support `meta.request_id`.'
           content:
             application/json:
               schema:
@@ -7378,7 +7391,7 @@ paths:
         '404':
           $ref: '#/components/responses/InvoiceNotFound'
         '409':
-          description: '`INVOICE_PDF_UNAVAILABLE`: the invoice needs its VeriFactu QR and BeeL. cannot produce its PDF, so there is no preview image either. Asking again does not help until support solves it; contact support with the `meta.request_id`.'
+          description: '`INVOICE_PDF_UNAVAILABLE`: BeeL. cannot produce the invoice''s PDF because of a problem on our side, so there is no preview image either. Asking again does not help until support solves it, and the same request can keep answering this for up to 24 hours after that. Give support `meta.request_id`.'
           content:
             application/json:
               schema:
@@ -7512,6 +7525,7 @@ paths:
         - ATTACH_SOURCE_PDF_MISSING
         - ATTACH_SOURCE_ZIP_TOO_LARGE
         - AUTOMATION_HEADERS_INVALID
+        - AUTOMATION_SEND_NOT_ALLOWED
         - BAD_REQUEST
         - BUSINESS_RULE_VIOLATION
         - COMPANY_ACCESS_REVOKED
@@ -7664,6 +7678,8 @@ paths:
             - `COMPANY_READ_ONLY` — your access level over the company does not cover the operation.
             - `COMPANY_ACCESS_REVOKED` — your access was withdrawn while the write was in flight; nothing
               was recorded.
+            - `AUTOMATION_SEND_NOT_ALLOWED` — the request is authenticated with a token of BeeL's
+              automations client, which cannot use this operation.
           content:
             application/json:
               schema:
@@ -8452,6 +8468,7 @@ paths:
         - CORRECTIVE_CIRCUMSTANCE_DATE_NOT_APPLICABLE
         - CORRECTIVE_CIRCUMSTANCE_DATE_OUT_OF_RANGE
         - CORRECTIVE_EXCEEDS_INVOICED_AMOUNT
+        - CORRECTIVE_LINE_NATURE_NOT_ALLOWED
         - CORRECTIVE_NOTHING_LEFT_TO_RECTIFY
         - CORRECTIVE_NOT_RECTIFIABLE
         - CORRECTIVE_ORIGINAL_MIXED_IRPF
@@ -8756,6 +8773,7 @@ paths:
             - `CORRECTIVE_CIRCUMSTANCE_DATE_NOT_APPLICABLE` — `circumstance_date` was sent with `R4`, which is not an article 80 cause; drop the field or use the right code.
             - `CORRECTIVE_CIRCUMSTANCE_DATE_OUT_OF_RANGE` — `circumstance_date` is before the original's operation date or in the future; send a date between the two.
             - `CORRECTIVE_EXCEEDS_INVOICED_AMOUNT` — the PARTIAL lines take a tax rate's base below zero; `details.max_reduction` is what can still be reduced for `details.tax_group`.
+            - `CORRECTIVE_LINE_NATURE_NOT_ALLOWED` — a line carries `nature`, even as `null`; corrective lines do not take it, because each one takes the nature of the original when all its non-`SUPLIDO` lines share one. Remove `nature` from the lines.
             - `CORRECTIVE_NOTHING_LEFT_TO_RECTIFY` — earlier correctives already brought the original's balance to zero, so a TOTAL corrective (or a recipient-data correction) has nothing left to rectify.
             - `CORRECTIVE_NOT_RECTIFIABLE` — the target is itself a corrective invoice; correct the original standard or simplified invoice with a new corrective instead.
             - `CORRECTIVE_ORIGINAL_RECORD_REJECTED` — the AEAT rejected the original's registration and it has not been fixed; resubmit or correct that record before issuing a corrective.
@@ -25717,6 +25735,7 @@ paths:
         - AUTOMATION_HEADERS_INVALID
         - BAD_REQUEST
         - BUSINESS_RULE_VIOLATION
+        - CANNOT_SIGN_CANCELLED
         - COMPANY_ACCESS_REVOKED
         - COMPANY_READ_ONLY
         - ENVIRONMENT_HEADER_INVALID
@@ -25743,6 +25762,7 @@ paths:
         - PDF_VALIDATION_FAILED
         - QUOTA_EXCEEDED
         - RATE_LIMIT_EXCEEDED
+        - REPRESENTATION_ALREADY_ACTIVE
         - REQUEST_BLOCKED
         - REQUEST_BODY_TOO_LARGE
         - SERVICE_UNAVAILABLE
@@ -25782,7 +25802,7 @@ paths:
                 $ref: '#/components/schemas/RepresentationActionResponse'
         '400':
           description: |
-            The signed document was not accepted. Nothing changed. Branch on `error.code`:
+            The signed document was not accepted. Branch on `error.code`:
 
             * `SIGNING_ONLY_IN_LIVE` — the request runs in Test (a `beel_sk_test_*` key or the
               `BeeL-Environment: sandbox` header). The document is signed with a real certificate
@@ -25799,6 +25819,12 @@ paths:
               carries the reason when the AEAT gave one.
             * `PDF_VALIDATION_FAILED` — the provider could not be reached to check the signature.
               Repeat the request later.
+            * `REPRESENTATION_ALREADY_ACTIVE` — another request already submitted this document and
+              the representation is active. There is nothing to repeat.
+            * `CANNOT_SIGN_CANCELLED` — the document was cancelled while its signature was being
+              checked, because another one was generated, and the signature is not recorded. Read
+              `GET /v1/companies/{company_id}/representation`: with `status` `PDF_GENERATED`,
+              download that document, sign it and send it; with no document, generate a new one.
           content:
             application/json:
               schema:
@@ -34103,7 +34129,7 @@ paths:
         - $ref: '#/components/parameters/IdempotencyKeyHeader'
       responses:
         '200':
-          description: Retry result The payload is the one captured when the event happened, not a fresh snapshot. The outcome is recorded as a new entry, the original is kept, and `attempt_number` continues the sequence, so it can exceed the number of automatic attempts. A delivery that has passed its retention of at least 30 days after `delivered_at`, or an `invoice.reply.received` one whose payload was cleared, cannot be re-sent and answers `404 DELIVERY_LOG_NOT_FOUND`.
+          description: Retry result The payload is the one captured when the event happened, not a fresh snapshot. The outcome is recorded as a new entry, the original is kept, and `attempt_number` continues the sequence, so it can exceed the number of automatic attempts. A delivery that can no longer be re-sent answers `404 DELIVERY_LOG_NOT_FOUND` (see that response for when).
           content:
             application/json:
               schema:
@@ -36367,6 +36393,7 @@ paths:
         - FEATURE_NOT_AVAILABLE
         - IDEMPOTENCY_KEY_MISMATCH
         - IDEMPOTENCY_KEY_PROCESSING
+        - IDEMPOTENCY_RESPONSE_NOT_STORED
         - INSUFFICIENT_SCOPE
         - INTERNAL_ERROR
         - INVALID_IDEMPOTENCY_KEY
@@ -36449,7 +36476,7 @@ paths:
       tags:
         - Automations
       summary: Get a flow
-      description: The flow in its latest version or, with `version`, in that saved version.
+      description: The flow in its latest version or, with `version`, in that saved version. A recipe flow comes with the steps of the deployed recipe.
       x-required-scopes:
         - automations:read
       x-beel-errors:
@@ -36534,7 +36561,7 @@ paths:
       tags:
         - Automations
       summary: Save a flow
-      description: Every save creates a new version. The flow is checked against the node catalogue of the account; an invalid flow answers `422` with its issues in `error.details`.
+      description: 'Every save creates a new version. The flow is checked against the node catalogue of the account; an invalid flow answers `422` with its issues in `error.details`. A recipe flow stays one: saving it changes its name, description, `enabled` and, with `recipe`, its params; its steps are the recipe''s.'
       x-required-scopes:
         - automations:write
       x-beel-errors:
@@ -36647,6 +36674,7 @@ paths:
         - FLOW_NOT_FOUND
         - IDEMPOTENCY_KEY_MISMATCH
         - IDEMPOTENCY_KEY_PROCESSING
+        - IDEMPOTENCY_RESPONSE_NOT_STORED
         - INSUFFICIENT_SCOPE
         - INTERNAL_ERROR
         - INVALID_IDEMPOTENCY_KEY
@@ -36804,6 +36832,12 @@ paths:
           required: false
           schema:
             $ref: '#/components/schemas/AutomationListFlowRunsStatus'
+        - name: reviewed
+          in: query
+          required: false
+          schema:
+            type: boolean
+            description: '`false`: only the runs nobody has marked as reviewed; `true`: only the marked ones.'
       responses:
         '200':
           description: OK
@@ -37003,6 +37037,93 @@ paths:
             The request is not valid; `error.details` says what to fix.
 
             Possible `error.code` values: `VALIDATION_ERROR`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+  /v1/accounts/{account_id}/automations/flow-runs/{id}/review:
+    parameters:
+      - $ref: '#/components/parameters/AccountIdPathParam-2'
+    post:
+      operationId: reviewFlowRun
+      tags:
+        - Automations
+      summary: Mark a flow run as reviewed
+      description: Marks a finished run (`done` or `failed`) as reviewed by the person calling, so the rest of the account sees it was looked at. Only a person can. Marking it again, by anyone, returns the run with the first mark unchanged. `GET /flow-runs?reviewed=false` lists the runs nobody has marked.
+      x-required-scopes:
+        - automations:write
+      x-beel-errors:
+        - ACCOUNT_MANAGEMENT_FORBIDDEN
+        - ACCOUNT_NOT_ACCESSIBLE
+        - ACCOUNT_REQUIRES_FOCUS_SWITCH
+        - API_KEY_LIVE_NOT_AVAILABLE
+        - AUTOMATION_HEADERS_INVALID
+        - BAD_REQUEST
+        - BUSINESS_RULE_VIOLATION
+        - ENVIRONMENT_HEADER_INVALID
+        - EXTERNAL_SERVICE_ERROR
+        - FEATURE_NOT_AVAILABLE
+        - IDEMPOTENCY_KEY_MISMATCH
+        - IDEMPOTENCY_KEY_PROCESSING
+        - IDEMPOTENCY_RESPONSE_NOT_STORED
+        - INSUFFICIENT_SCOPE
+        - INTERNAL_ERROR
+        - INVALID_IDEMPOTENCY_KEY
+        - METHOD_NOT_ALLOWED
+        - NOT_ACCEPTABLE
+        - OAUTH_AUTHORIZATION_REVOKED
+        - PAYMENT_REQUIRED
+        - QUOTA_EXCEEDED
+        - RATE_LIMIT_EXCEEDED
+        - REQUEST_BLOCKED
+        - RUN_NOT_FINISHED
+        - RUN_NOT_FOUND
+        - SERVICE_UNAVAILABLE
+        - SUBSCRIPTION_REQUIRED
+        - UNAUTHORIZED
+        - UNSUPPORTED_MEDIA_TYPE
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationReviewFlowRunResponse'
+        '400':
+          $ref: '#/components/responses/InvalidIdempotencyKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenAccount'
+        '404':
+          description: |-
+            The resource does not exist; `error.code` says which one.
+
+            Possible `error.code` values: `RUN_NOT_FOUND`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |-
+            The request conflicts with the current state of the resource.
+
+            Possible `error.code` values: `IDEMPOTENCY_KEY_MISMATCH`, `IDEMPOTENCY_KEY_PROCESSING`, `IDEMPOTENCY_RESPONSE_NOT_STORED`, `RUN_NOT_FINISHED`.
           content:
             application/json:
               schema:
@@ -37725,6 +37846,7 @@ paths:
         - FEATURE_NOT_AVAILABLE
         - IDEMPOTENCY_KEY_MISMATCH
         - IDEMPOTENCY_KEY_PROCESSING
+        - IDEMPOTENCY_RESPONSE_NOT_STORED
         - INSUFFICIENT_SCOPE
         - INTERNAL_ERROR
         - INVALID_IDEMPOTENCY_KEY
@@ -37807,7 +37929,7 @@ paths:
           description: |-
             The request conflicts with the current state of the resource.
 
-            Possible `error.code` values: `IDEMPOTENCY_KEY_MISMATCH`, `IDEMPOTENCY_KEY_PROCESSING`, `SHEET_KEY_CHANGED`.
+            Possible `error.code` values: `IDEMPOTENCY_KEY_MISMATCH`, `IDEMPOTENCY_KEY_PROCESSING`, `IDEMPOTENCY_RESPONSE_NOT_STORED`, `SHEET_KEY_CHANGED`.
           content:
             application/json:
               schema:
@@ -37860,6 +37982,7 @@ paths:
         - FEATURE_NOT_AVAILABLE
         - IDEMPOTENCY_KEY_MISMATCH
         - IDEMPOTENCY_KEY_PROCESSING
+        - IDEMPOTENCY_RESPONSE_NOT_STORED
         - INSUFFICIENT_SCOPE
         - INTERNAL_ERROR
         - INVALID_IDEMPOTENCY_KEY
@@ -37923,6 +38046,7 @@ paths:
         - FEATURE_NOT_AVAILABLE
         - IDEMPOTENCY_KEY_MISMATCH
         - IDEMPOTENCY_KEY_PROCESSING
+        - IDEMPOTENCY_RESPONSE_NOT_STORED
         - INSTALLATION_FAILED
         - INSUFFICIENT_SCOPE
         - INTERNAL_ERROR
@@ -38242,8 +38366,8 @@ paths:
       operationId: decideApproval
       tags:
         - Automations
-      summary: Approve or reject
-      description: 'Decides a pending approval. Only a person with an admin session can: the credential must carry `automations:write` and `account:admin`, and the actor must be a person. Rejecting needs a comment. The drafts are read again in BeeL. first: if any changed or was deleted since the approval was requested, nothing is decided, the approval becomes `stale` and the run ends through its stale output. Deciding the same way again, by the same person, returns the approval unchanged; any other decision on a decided or expired approval is a conflict.'
+      summary: Approve, reject or cancel
+      description: 'Decides a pending approval. Only a person with an admin session can: the credential must carry `automations:write` and `account:admin`, and the actor must be a person. Rejecting needs a comment. Approving or rejecting reads the drafts again in BeeL. first: if any changed or was deleted since the approval was requested, nothing is decided, the approval becomes `stale` and the run ends through its stale output. Cancelling does not read them: the approval becomes `cancelled` and the run ends through its rejected output, without issuing anything. Deciding the same way again, by the same person, returns the approval unchanged; any other decision on a decided, cancelled or expired approval is a conflict.'
       x-required-scopes:
         - automations:write
         - account:admin
@@ -38264,6 +38388,7 @@ paths:
         - FEATURE_NOT_AVAILABLE
         - IDEMPOTENCY_KEY_MISMATCH
         - IDEMPOTENCY_KEY_PROCESSING
+        - IDEMPOTENCY_RESPONSE_NOT_STORED
         - INSUFFICIENT_SCOPE
         - INTERNAL_ERROR
         - INVALID_IDEMPOTENCY_KEY
@@ -38329,7 +38454,7 @@ paths:
           description: |-
             The request conflicts with the current state of the resource.
 
-            Possible `error.code` values: `APPROVAL_ALREADY_DECIDED`, `APPROVAL_STALE`, `IDEMPOTENCY_KEY_MISMATCH`, `IDEMPOTENCY_KEY_PROCESSING`.
+            Possible `error.code` values: `APPROVAL_ALREADY_DECIDED`, `APPROVAL_STALE`, `IDEMPOTENCY_KEY_MISMATCH`, `IDEMPOTENCY_KEY_PROCESSING`, `IDEMPOTENCY_RESPONSE_NOT_STORED`.
           content:
             application/json:
               schema:
@@ -39075,19 +39200,23 @@ components:
         total_pages:
           type: integer
           description: |
-            How many pages the query has. An empty collection has **one** page — the
-            first one, empty — so the smallest value a canonical route returns is `1`.
-
-            The deprecated flat aliases (`/v1/invoices`, `/v1/customers`, …) answer `0`
-            for that same empty collection, and `has_next`/`has_previous` follow suit.
-            They were left as they were on purpose: a client that reads `total_pages == 0`
-            as "no results" would break if it changed under it. Do not compare the two
-            families of routes field by field; read `total_items` if what you want to know
-            is whether anything came back.
+            How many pages the query has. On a canonical route an empty collection has **one** page, so the
+            smallest value is `1`; the deprecated flat aliases (`/v1/invoices`, `/v1/customers`, …) answer
+            `0`, and `has_next`/`has_previous` follow suit. Read `total_items` to know whether anything came
+            back. With `total_items_capped`, it counts up to the cap only: follow `has_next`.
           example: 5
         total_items:
           type: integer
+          description: |
+            How many items the query matches. When `total_items_capped` is `true`, it is the cap,
+            not the exact count: page through the results with `has_next`.
           example: 87
+        total_items_capped:
+          type: boolean
+          description: |
+            `true` when the count stopped at a cap and `total_items` is not exact: there are at
+            least that many items. When absent, `total_items` is exact.
+          example: true
         items_per_page:
           type: integer
           example: 20
@@ -41122,7 +41251,8 @@ components:
             They are `NORMAL` lines only (`422 CORRECTIVE_PARTIAL_SUPLIDO_NOT_ALLOWED`).
             Lines have no `nature`: each one takes the nature (`GOODS` or `SERVICES`) of the original
             when all its non-`SUPLIDO` lines share one. If the original mixes natures or a line has
-            none, nothing is inherited.
+            none, nothing is inherited. A line that sends `nature`, with any value including `null`,
+            fails with `422 CORRECTIVE_LINE_NATURE_NOT_ALLOWED` (key `lines[i].nature` in `error.details`).
         circumstance_date:
           type: string
           format: date
@@ -48525,8 +48655,8 @@ components:
             - REJECTED
             - NOT_REQUESTED
           description: |
-            - `SENT` — the email was authorised and accepted for delivery. Delivery itself is
-              asynchronous; follow it in `sending_history`.
+            - `SENT` — the email was authorised and accepted for delivery. If the sending quota
+              could not be checked at issue, it is checked on delivery; see `sending_history`.
             - `REJECTED` — the sending policy refused it. Nothing was queued and nothing will be
               retried; the refusal is recorded in the delivery ledger.
             - `NOT_REQUESTED` — the invoice does not send automatically.
@@ -49773,7 +49903,7 @@ components:
             (`VALIDATION` or `AEAT_REJECTION` for `SII`, `VeriFactuErrorCode` for `VERIFACTU`).
             `TICKETBAI`: only on an `ISSUE` that never reached the foral tax authority
             (`ticketbai:NO_GENERADO`): `VALIDATION`, or a BeeL. code as `<ERROR_CODE>[:<field>]` if BeeL. could
-            not build or send it.
+            not build or send it, or got no answer and the authority does not have it (`TICKETBAI_NOT_FOUND`).
           example: '1105'
         error_message:
           type: string
@@ -50028,14 +50158,10 @@ components:
       type: object
       nullable: true
       description: |
-        Why this schedule ended. Present while `status` is `COMPLETED`; absent otherwise, and also
-        absent for schedules completed before this was recorded — that cause is not known and is not
-        invented.
-
-        `COMPLETED` covers facts that are not interchangeable: the owner ended it, the calendar ran
-        out, or the agreed number of invoices did. It stays a **single** terminal status and `status` keeps its three values: no business rule
-        branches on the cause, and a new status value would break every exhaustive `switch`. New causes
-        land in `reason`, so treat it as an open set.
+        Why this schedule ended. Present while `status` is `COMPLETED`; absent otherwise, and for
+        schedules completed before the cause was recorded. `status` keeps its three values whatever the
+        cause (the owner, the calendar or the number of invoices): a new value would break every
+        exhaustive `switch`. New causes land in `reason`, so treat it as an open set.
       properties:
         reason:
           type: string
@@ -55319,7 +55445,7 @@ components:
           (`BOUNCED` or `COMPLAINED`); sent once per email
         - `automation.approval.requested` — An automation run waits for a person to approve its draft invoices
         - `automation.approval.expiring` — A pending approval is about to expire; sent once
-        - `automation.approval.resolved` — An approval was closed (`approved`, `rejected`, `expired` or `stale`)
+        - `automation.approval.resolved` — An approval was closed (`approved`, `rejected`, `expired`, `stale` or `cancelled`)
 
         The `email_domain.*` events belong to the account: they are delivered only to its live
         endpoints, never to the account that manages it, and `company_id` and `nif` are not set (absent or `null`).
@@ -56152,7 +56278,8 @@ components:
         - rejected
         - expired
         - stale
-      description: '`pending` in `requested` and `expiring`. In `resolved`: `approved`, `rejected`, `expired` (no decision before `expires_at`, which counts as a rejection) or `stale` (a draft changed after the request). More values may be added.'
+        - cancelled
+      description: '`pending` in `requested` and `expiring`. In `resolved`: `approved`, `rejected`, `expired` (no decision before `expires_at`, which counts as a rejection), `stale` (a draft changed after the request) or `cancelled` (a person withdrew it without deciding). More values may be added.'
       example: pending
     WebhookAutomationApprovalTotals:
       type: object
@@ -56253,12 +56380,12 @@ components:
           description: When the request expires.
         decided_by:
           type: string
-          description: 'Id of the user who decided. Only in `resolved`, and only when a person decided: it is absent for `expired` and `stale`.'
+          description: 'Id of the user who closed the approval. Only in `resolved`, and only when a person approved, rejected or cancelled it: it is absent for `expired` and `stale`.'
           example: usr_8f3a1c
         decided_at:
           type: string
           format: date-time
-          description: When the user decided. Present together with `decided_by`.
+          description: When a person closed it. Present together with `decided_by`.
         approval_url:
           type: string
           format: uri
@@ -56399,7 +56526,7 @@ components:
         response_body:
           type: string
           nullable: true
-          description: Body returned by your endpoint, kept for troubleshooting. Stored up to 2048 characters; longer responses are cut and `response_body_truncated` is true. Omitted when your credential lacks the read scope of the event type, like `payload`, and once `payload` is cleared; `response_body_truncated` then keeps its last value.
+          description: Body returned by your endpoint, kept for troubleshooting. Stored up to 2048 characters; longer responses are cut and `response_body_truncated` is true. Omitted whenever `payload` is omitted; `response_body_truncated` then keeps its last value.
         response_body_truncated:
           type: boolean
           description: True when your endpoint returned more than 2048 characters and `response_body` holds only the beginning of it.
@@ -56417,11 +56544,11 @@ components:
         error_message:
           type: string
           nullable: true
-          description: Error description for failed deliveries (timeout, connection error, etc.). It starts with `EVENT_UNSUBSCRIBED` when the subscription no longer included the event type by the time it was due, so nothing was sent.
+          description: Error description for failed deliveries (timeout, connection error, etc.). Nothing was sent if it starts with `EVENT_UNSUBSCRIBED` (event type no longer subscribed when due) or `MANAGEMENT_MANDATE_REVOKED` (managed account's event, with the exceptions listed in `payload`, due after your management relationship stopped granting data visibility).
         payload:
           type: string
           nullable: true
-          description: The JSON payload that was sent (or attempted) to your endpoint. Omitted when your credential lacks the read scope of the event type (`connections:read` for `connection.*`, `payment-connections:read` for `payment_event.*`, `invoice-replies:read` for `invoice.reply.*`). For `invoice.reply.received` events, also omitted once the reply is past its retention of 12 months after `received_at`, and shortly after the reply is deleted; such a delivery can no longer be retried. `invoice.reply.deleted` deliveries carry identifiers only and are kept.
+          description: The JSON payload that was sent (or attempted) to your endpoint. Omitted without the event type's read scope (`connections:read` for `connection.*`, `payment-connections:read` for `payment_event.*`, `automations:read` for `automation.approval.*`, `invoice-replies:read` for `invoice.reply.*`); for `invoice.reply.received`, 12 months after the reply's `received_at` or soon after its deletion (`invoice.reply.deleted` holds only IDs and is kept); and for managed-account events without a management relationship granting data visibility (except `account.claimed`, `company.created`, `representation.signed`). A delivery with no stored `payload`, usually the case for `MANAGEMENT_MANDATE_REVOKED`, can never be retried.
         request_headers:
           type: object
           nullable: true
@@ -56779,7 +56906,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AutomationNodeType'
-          description: 'Node types the account can use: the built-in ones and those of its own recipes.'
+          description: 'Node types the account can use: the built-in ones and those of its own recipes, each in its latest version.'
       required:
         - types
       additionalProperties: false
@@ -56848,6 +56975,20 @@ components:
       additionalProperties: false
       title: Edge
       description: From the output `source_port` of the node `source` to the node `target`.
+    AutomationFlowRecipe:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+        - id
+        - params
+      additionalProperties: false
+      description: 'A recipe flow: its steps come from the deployed recipe, built with `params`. Saving it ignores `nodes` and `edges`.'
     AutomationFlowRunStatus:
       type: string
       enum:
@@ -56886,6 +57027,9 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        recipe:
+          allOf:
+            - $ref: '#/components/schemas/AutomationFlowRecipe'
         last_run:
           description: The most recent run of the flow in the current environment; missing if it has none.
           type: object
@@ -56962,6 +57106,9 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        recipe:
+          allOf:
+            - $ref: '#/components/schemas/AutomationFlowRecipe'
       required:
         - schema_version
         - id
@@ -57152,6 +57299,15 @@ components:
         purged_at:
           format: date-time
           type: string
+        reviewed_by:
+          nullable: true
+          description: Id of the person who marked the run as reviewed; `null` if nobody has.
+          type: string
+        reviewed_at:
+          nullable: true
+          format: date-time
+          description: When it was marked as reviewed; `null` if it has not been.
+          type: string
         summary:
           nullable: true
           description: Count of invoices per status in the last batch issuing step; `null` if the run did not reach it or is past its retention period.
@@ -57178,6 +57334,8 @@ components:
         - status
         - started_at
         - trigger
+        - reviewed_by
+        - reviewed_at
         - summary
       additionalProperties: false
       title: Flow run summary
@@ -57383,6 +57541,15 @@ components:
         purged_at:
           format: date-time
           type: string
+        reviewed_by:
+          nullable: true
+          description: Id of the person who marked the run as reviewed; `null` if nobody has.
+          type: string
+        reviewed_at:
+          nullable: true
+          format: date-time
+          description: When it was marked as reviewed; `null` if it has not been.
+          type: string
         summary:
           nullable: true
           description: Count of invoices per status in the last batch issuing step; `null` if the run did not reach it or is past its retention period.
@@ -57407,17 +57574,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AutomationFlowRunBatchIncident'
-          description: The failed and blocked items of the per-invoice report of the last batch issuing step, up to 200. Empty if there are none or the run is past its retention period.
+          description: The failed and blocked items of the per-invoice report of the last batch issuing step, up to 200. Without that step, the drafts that could not be created and the data rows that were not invoiced of the last approval step that ended without drafts to approve. Empty if there are none or the run is past its retention period.
         batch_incidents_total:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: How many failed and blocked items that report has, including the ones not listed.
+          description: How many items of `batch_incidents` there are, including the ones not listed.
         batch_incidents_by_code:
           type: array
           items:
             $ref: '#/components/schemas/AutomationFlowRunIncidentCode'
-          description: 'The failed and blocked items of the same report, all of them, counted by `error.code`: the most frequent first and, with the same count, by code.'
+          description: 'The same items as `batch_incidents`, all of them, counted by `error.code`: the most frequent first and, with the same count, by code.'
         batch_companies:
           type: array
           items:
@@ -57434,6 +57601,8 @@ components:
         - status
         - started_at
         - trigger
+        - reviewed_by
+        - reviewed_at
         - summary
         - steps
         - batch_incidents
@@ -57519,6 +57688,15 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/AutomationFlowRunInvoiceList'
+    AutomationReviewFlowRunResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/AutomationFlowRun'
     AutomationFlowRunStepDataAvailability:
       type: string
       enum:
@@ -58052,6 +58230,7 @@ components:
         - rejected
         - expired
         - stale
+        - cancelled
     AutomationApprovalTotals:
       type: object
       properties:
@@ -58115,7 +58294,8 @@ components:
             - rejected
             - expired
             - stale
-          description: '`pending` until a person decides. `expired` once `expires_at` passes without a decision: it counts as a rejection. `stale`: a draft changed after it was requested.'
+            - cancelled
+          description: '`pending` until a person decides. `expired` once `expires_at` passes without a decision: it counts as a rejection. `stale`: a draft changed after it was requested. `cancelled`: a person withdrew it without deciding; like a rejection, nothing is issued.'
         group_by:
           type: array
           items:
@@ -58140,10 +58320,11 @@ components:
         decided_at:
           nullable: true
           format: date-time
+          description: When it was decided, cancelled or became `stale`.
           type: string
         comment:
           nullable: true
-          description: The comment of the decision; required to reject.
+          description: The comment of the decision; required to reject, optional to cancel.
           type: string
         invoices_count:
           type: integer
@@ -58310,6 +58491,50 @@ components:
         - incidents
       additionalProperties: false
       title: Approval summary
+    AutomationApprovalChange:
+      type: object
+      properties:
+        company_id:
+          type: string
+        invoice_id:
+          type: string
+          format: uuid
+        change:
+          type: string
+          enum:
+            - edited
+            - deleted
+            - issued
+            - scheduled
+          description: 'What happened to the draft in BeeL. after it was requested: `edited` (its fiscal content, its status or a draft it adds up changed), `deleted`, `issued` or `scheduled`.'
+        recipient_name:
+          nullable: true
+          description: Legal name of the recipient; `null` when unknown.
+          type: string
+        total_to_pay_before:
+          nullable: true
+          description: Total to pay when the approval was requested; `null` in requests made before it was recorded.
+          type: number
+        total_to_pay_now:
+          nullable: true
+          description: Total to pay in BeeL. now; `null` if the draft was deleted.
+          type: number
+        currency:
+          nullable: true
+          example: EUR
+          description: ISO 4217 currency of the amounts.
+          type: string
+      required:
+        - company_id
+        - invoice_id
+        - change
+        - recipient_name
+        - total_to_pay_before
+        - total_to_pay_now
+        - currency
+      additionalProperties: false
+      title: Approval change
+      description: A draft of a `stale` approval that is no longer what was requested.
     AutomationApproval:
       type: object
       properties:
@@ -58331,7 +58556,8 @@ components:
             - rejected
             - expired
             - stale
-          description: '`pending` until a person decides. `expired` once `expires_at` passes without a decision: it counts as a rejection. `stale`: a draft changed after it was requested.'
+            - cancelled
+          description: '`pending` until a person decides. `expired` once `expires_at` passes without a decision: it counts as a rejection. `stale`: a draft changed after it was requested. `cancelled`: a person withdrew it without deciding; like a rejection, nothing is issued.'
         group_by:
           type: array
           items:
@@ -58356,10 +58582,11 @@ components:
         decided_at:
           nullable: true
           format: date-time
+          description: When it was decided, cancelled or became `stale`.
           type: string
         comment:
           nullable: true
-          description: The comment of the decision; required to reject.
+          description: The comment of the decision; required to reject, optional to cancel.
           type: string
         invoices:
           type: array
@@ -58367,6 +58594,11 @@ components:
             $ref: '#/components/schemas/AutomationApprovalInvoice'
         summary:
           $ref: '#/components/schemas/AutomationApprovalSummary'
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutomationApprovalChange'
+          description: For a `stale` approval, what changed of each draft; empty otherwise, and in requests that went stale before it was recorded.
       required:
         - id
         - run_id
@@ -58382,6 +58614,7 @@ components:
         - comment
         - invoices
         - summary
+        - changes
       additionalProperties: false
       title: Approval
       description: A request for a person to approve the draft invoices a run is about to issue.
@@ -58402,8 +58635,10 @@ components:
           enum:
             - approve
             - reject
+            - cancel
+          description: '`cancel` withdraws the approval without deciding: it becomes `cancelled` and the run ends through its rejected output.'
         comment:
-          description: Required to reject.
+          description: Required to reject; optional to approve or cancel.
           type: string
           maxLength: 2000
       required:
@@ -59825,7 +60060,7 @@ components:
       x-beel-errors:
         - DELIVERY_LOG_NOT_FOUND
         - WEBHOOK_SUBSCRIPTION_NOT_FOUND
-      description: '`WEBHOOK_SUBSCRIPTION_NOT_FOUND` when the `{webhook_id}` is not a subscription of this account; `DELIVERY_LOG_NOT_FOUND` when the subscription is yours but the `{delivery_id}` is not one of its deliveries.'
+      description: '`WEBHOOK_SUBSCRIPTION_NOT_FOUND`: not your subscription. `DELIVERY_LOG_NOT_FOUND`: not a delivery of this subscription, past retention (at least 30 days after `delivered_at`), or its `payload` is not stored (never retryable) or omitted for lack of a management relationship with data visibility.'
       content:
         application/json:
           schema:
