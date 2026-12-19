@@ -268,7 +268,7 @@ export const EXCLUDED_OPERATION_IDS = [
 	'listFlowRuns', 'getFlowRun', 'listFlowRunInvoices', 'getFlowRunStepInput', 'getFlowRunStepOutput',
 	'getFlowRunStepInputFull', 'getFlowRunStepOutputFull', 'listSheets', 'putSheet', 'listSheetRows',
 	'listSheetLoads', 'loadSheet', 'startInstallation', 'completeInstallation', 'getInstallation',
-	'listApprovals', 'getApproval', 'decideApproval',
+	'listApprovals', 'getApproval', 'decideApproval', 'reviewFlowRun',
 	// Ending or re-levelling the management of a provisioned account. Left out
 	// deliberately: offboarding is as automatable as onboarding, but these are
 	// destructive over someone else's fiscal data and rare enough that doing them
