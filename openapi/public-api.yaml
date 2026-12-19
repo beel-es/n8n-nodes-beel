@@ -179,7 +179,7 @@ info:
     A request body above **2 MB** is rejected with `413` and the error code
     `REQUEST_BODY_TOO_LARGE`; `error.details` carries the applicable maximum and the size the
     request declared, except when the HTTP connector cuts the request first, which carries no
-    `details`. A body above **8 MB** is rejected at the network edge, before the request
+    `details`. A body above **22 MB** is rejected at the network edge, before the request
     reaches the API, with `413` and the error code `PAYLOAD_TOO_LARGE`. File uploads are
     additionally bound by their own, lower per-endpoint limit, documented on each operation and
     reported as `FILE_TOO_LARGE`.
@@ -301,7 +301,7 @@ tags:
   - name: CompanyVeriFactuConfiguration
     description: The VeriFactu configuration of a company as a sub-resource of the company itself, addressed by `/v1/companies/{company_id}/verifactu-configuration`. The NIF in the path is the only source of context. It is the canonical form of what `ConfigurationVeriFactu` still exposes under `/v1/configuration/verifactu`.
   - name: CompanyCompliance
-    description: 'The tax systems a company reports its invoices through (VeriFactu, the SII, TicketBAI), addressed by `/v1/companies/{company_id}/compliance`: the ones that apply today and the ones scheduled, each with its period and settings. Each system is activated and deactivated on its own, and activating one ends any system that excludes it. The SII is available under contract, and TicketBAI in Sandbox only.'
+    description: 'The tax systems a company reports its invoices through (VeriFactu, the SII, TicketBAI), addressed by `/v1/companies/{company_id}/compliance`: the ones that apply today and the ones scheduled, each with its period and settings. Each system is activated and deactivated on its own, and activating one ends any system that excludes it. The SII is available under contract.'
   - name: CompanyTaxConfiguration
     description: The tax configuration of a company as a sub-resource of the company itself, addressed by `/v1/companies/{company_id}/tax-configuration`. The NIF in the path is the only source of context. It is the canonical form of what `ConfigurationTax` still exposes under `/v1/configuration/taxes`.
   - name: CompanySeries
@@ -13847,6 +13847,7 @@ paths:
       operationId: createReceivedInvoice
       x-beel-errors:
         - ACTIVE_COMPANY_NOT_ACCESSIBLE
+        - ALTERNATIVE_ID_AND_NIF_EXCLUSIVE
         - API_KEY_LIVE_NOT_AVAILABLE
         - AUTOMATION_HEADERS_INVALID
         - BAD_REQUEST
@@ -13932,7 +13933,18 @@ paths:
         '409':
           $ref: '#/components/responses/IdempotencyConflict'
         '422':
-          $ref: '#/components/responses/ValidationError'
+          description: |
+            `VALIDATION_ERROR` when a property breaks a constraint, such as a `total_including_tax` with
+            more than two decimals; `ALTERNATIVE_ID_AND_NIF_EXCLUSIVE` when the supplier has both `nif`
+            and `alternative_id`; `VALUE_TOO_LONG` or `VALUE_OUT_OF_RANGE` when a value does not fit.
+            Nothing is written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                validation_error:
+                  $ref: '#/components/examples/validation-422'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -28891,6 +28903,7 @@ paths:
         - INVALID_FILE_TYPE
         - INVALID_IDEMPOTENCY_KEY
         - METHOD_NOT_ALLOWED
+        - MISSING_PART
         - NOT_ACCEPTABLE
         - NOT_IMPLEMENTED
         - OAUTH_AUTHORIZATION_REVOKED
@@ -28903,7 +28916,6 @@ paths:
         - SUBSCRIPTION_REQUIRED
         - UNAUTHORIZED
         - UNSUPPORTED_MEDIA_TYPE
-        - VALIDATION_ERROR
       x-scalar-ignore: true
       tags:
         - CompanyInboxItems
@@ -28949,7 +28961,15 @@ paths:
                 uploaded:
                   $ref: '#/components/examples/inbox-item-uploaded'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: |
+            Nothing was uploaded. `MISSING_PART`: no `file` part. `INVALID_IDEMPOTENCY_KEY`: malformed
+            `Idempotency-Key`. `ENVIRONMENT_HEADER_INVALID`: unknown `BeeL-Environment`.
+            `AUTOMATION_HEADERS_INVALID`: bad automation headers. `BUSINESS_RULE_VIOLATION`: not admitted in
+            the current state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -28961,9 +28981,8 @@ paths:
         '422':
           description: |
             The file was rejected: `INVALID_FILE_TYPE` when it is not a PDF, JPEG, PNG or WebP file,
-            and `FILE_EMPTY` when it has no bytes. A request without the `file` field answers
-            `VALIDATION_ERROR`. A file over 20 MB answers `413` `FILE_TOO_LARGE`. Send a supported file
-            within the limit.
+            and `FILE_EMPTY` when it has no bytes. A file over 20 MB answers `413` `FILE_TOO_LARGE`.
+            Send a supported file within the limit.
           content:
             application/json:
               schema:
@@ -29615,6 +29634,7 @@ paths:
         - AUTOMATION_HEADERS_INVALID
         - BAD_REQUEST
         - BUSINESS_RULE_VIOLATION
+        - CHECKOUT_REQUIRED
         - COMPANY_ACCESS_REVOKED
         - COMPANY_NIF_MISSING
         - COMPANY_READ_ONLY
@@ -29636,6 +29656,7 @@ paths:
         - NOT_ACCEPTABLE
         - OAUTH_AUTHORIZATION_REVOKED
         - PAYMENT_REQUIRED
+        - PLAN_ACTIVATION_REQUIRED
         - QUOTA_EXCEEDED
         - RATE_LIMIT_EXCEEDED
         - REQUEST_BLOCKED
@@ -29724,6 +29745,15 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '402':
+          description: |
+            In Live, `VERIFACTU` or `TICKETBAI` not equal to what applies or is scheduled, and the
+            account is not entitled to Live: `PAYMENT_REQUIRED` (unpaid billing), `CHECKOUT_REQUIRED`
+            (no card on file) or `PLAN_ACTIVATION_REQUIRED` (plan still on trial). Nothing changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '403':
           description: |
             Your account does not own or manage this company, or does not hold the required
@@ -35264,7 +35294,7 @@ paths:
             format: uuid
       responses:
         '200':
-          description: Email retrieved successfully The body is fetched live and is available only while the message has a provider message id and the provider still retains it; otherwise `body_available` is `false` and `html_body` and `text_body` are `null`. A `QUEUED` or `REJECTED` email never left, so it has no body.
+          description: Email retrieved successfully The body is fetched live and is available only while the message has a provider message id and the provider still retains it; otherwise `body_available` is `false` and `html_body` and `text_body` are `null`. A `QUEUED` or `REJECTED` email has no body.
           content:
             application/json:
               schema:
@@ -45976,7 +46006,9 @@ components:
         The history records every email the system decided to send, not only the ones that
         went out: an email stopped by policy is listed as REJECTED rather than omitted.
 
-        - QUEUED: authorised and recorded, not dispatched yet
+        - QUEUED: authorised and recorded, not dispatched yet. It can also be final: once retries
+          end, an email whose outcome the provider never confirmed may stay here. Do not wait
+          indefinitely for it to change; sending again may duplicate the email
         - REJECTED: stopped by policy and never sent (terminal, not retried). In test
           environments invoices may only be emailed to the account owner's own address
           (`+tag` aliases included), so a message addressed elsewhere lands here
@@ -46854,14 +46886,14 @@ components:
           type: number
           minimum: 0
           maximum: 100
-          description: Equivalence surcharge rate the supplier charged on this line. Omit it when there is none.
+          description: Equivalence surcharge rate the supplier charged on this line. Goes together with `equivalence_surcharge_amount`; omit both when there is none.
           example: 5.2
         equivalence_surcharge_amount:
           type: number
           minimum: -99999999.99
           maximum: 99999999.99
           multipleOf: 0.01
-          description: Equivalence surcharge amount at that rate, in euros. Required to validate with `equivalence_surcharge_rate`.
+          description: 'Equivalence surcharge amount at that rate, in euros. Goes together with `equivalence_surcharge_rate`: sending one without the other answers `422`.'
           example: 52
       example:
         base: 1000
@@ -47391,7 +47423,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/InboxItemClassification'
           nullable: true
-          description: What the document turned out to be once read. `null` until `status` is `FINISHED`, and when the document could not be classified.
+          description: What the document turned out to be once read. `null` until the document has been read (`PENDING_VERIFICATION` or `FINISHED`), and when it could not be classified.
         received_invoice_id:
           type: string
           format: uuid
@@ -48619,11 +48651,9 @@ components:
             reached the mailbox. Later outcomes (delivered, bounced, opened) are
             reflected in `status` as the provider reports them.
 
-            Absent while there is no such moment: the history records decisions,
-            and a `QUEUED` record has not been dispatched yet, a `REJECTED` one
-            never will be, and a `FAILED` one never got that far. Read `status`
-            to tell those apart; do not read an absent `sent_at` as "sent long
-            ago". It is omitted, never sent as `null`.
+            Omitted, never sent as `null`, when no acceptance was recorded: the email is
+            `QUEUED` (not dispatched yet, or its outcome was never confirmed), `REJECTED`
+            or `FAILED`.
           example: '2025-01-29T18:45:00Z'
         external_message_id:
           type: string
@@ -49042,7 +49072,7 @@ components:
         * `SII`: the AEAT ledger of issued invoices (Immediate Supply of Information). Available
           under contract.
         * `TICKETBAI`: TicketBAI of the provincial tax authorities of Álava, Bizkaia and
-          Gipuzkoa. Available in Sandbox only.
+          Gipuzkoa.
 
         More systems will be added: ignore an invoice entry or a company period whose system you
         do not know.
@@ -54837,20 +54867,23 @@ components:
         date from today. The option for the SII must be in force in the AEAT tax census by
         `effective_from`, or the AEAT rejects the submissions.
 
-        **TicketBAI** is available in Sandbox only (`422 COMPLIANCE_SYSTEM_NOT_AVAILABLE` in Live).
+        **TicketBAI** is available in Live and in Sandbox.
 
-        **Order of the rules.** The first one that fails answers and nothing changes: the request
-        (`VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REQUIRED`); access to the company (`403`); evidence,
-        confirmation and dates (`SII_EXIT_CONFIRMATION_REQUIRED`, `SII_EXIT_DATE_MISMATCH`, and
-        then an equal activation answers `200`); with `SII`, any other body
-        (`403 CONTACT_SALES_REQUIRED`); the system in the environment
-        (`COMPLIANCE_SYSTEM_NOT_AVAILABLE`); the territory (`TICKETBAI_TERRITORY_MISMATCH`); the
+        **Order of the rules.** The first one that fails answers and nothing changes: the request,
+        with the shape of `settings` and keys of another system (`VALIDATION_ERROR`,
+        `IDEMPOTENCY_KEY_REQUIRED`); access to the company (`403`); evidence, confirmation and
+        dates (`SII_EXIT_CONFIRMATION_REQUIRED`, `SII_EXIT_DATE_MISMATCH`, and then an equal
+        activation answers `200`); with `SII`, any other body (`403 CONTACT_SALES_REQUIRED`); with
+        `TICKETBAI` in Live, the entitlement to Live (`402`); the rules of the system for its
+        `settings` (`VALIDATION_ERROR`, `TICKETBAI_LROE_MODEL_*`, `TICKETBAI_ACTIVITY_CODE_*`);
+        the territory (`TICKETBAI_TERRITORY_MISMATCH`); the
         dates (`COMPLIANCE_EFFECTIVE_DATE_IN_PAST`, `SII_CHANGE_ONLY_FROM_TOMORROW`,
         `SII_EXIT_ONLY_FROM_JANUARY_FIRST`, `SII_EXIT_ONLY_FROM_MONTH_START`,
         `COMPLIANCE_SYSTEMS_INCOMPATIBLE`); with `sii_exit`, compatible history and issued
         invoices (`SII_EXIT_CAUSE_MISMATCH`, `SII_EXIT_SPANS_VERIFACTU_DEADLINE`) and with
         `VERIFACTU` in Live `VERIFACTU_REPRESENTATION_REQUIRED`; finally the registration of the
-        NIF (`COMPANY_NIF_MISSING`, `API_COMMUNICATION_ERROR`). The response carries the same
+        NIF (`COMPANY_NIF_MISSING`; with `VERIFACTU` in Live, the entitlement to Live `402`;
+        `API_COMMUNICATION_ERROR`). The response carries the same
         body as `GET /v1/companies/{company_id}/compliance`.
       required:
         - effective_from
