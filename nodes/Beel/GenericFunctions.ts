@@ -13,9 +13,13 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
+import { version } from '../../package.json';
 import { CONTRACT_PATHS } from './descriptions/generated/operations.generated';
 import { placeholderOf, scopeAxesOf } from './scope';
 import type { ScopeParameter } from './scope';
+
+/** Tells the API which program is calling. It is informative and never authorizes anything. */
+export const CLIENT_HEADER = { 'BeeL-Client': `n8n/${version}` };
 
 export type BeelRequestContext =
 	| IExecuteFunctions
@@ -179,7 +183,7 @@ export async function beelApiRequest(
 	const credentials = await this.getCredentials('beelApi');
 	const baseUrl = ((credentials.baseUrl as string) || 'https://app.beel.es/api').replace(/\/+$/, '');
 
-	const headers: IDataObject = { Accept: 'application/json' };
+	const headers: IDataObject = { Accept: 'application/json', ...CLIENT_HEADER };
 
 	if (method === 'POST') {
 		// A random key makes a transport-level retry safe. A key the workflow author

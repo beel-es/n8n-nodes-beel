@@ -10,6 +10,7 @@ import {
 } from '../nodes/Beel/descriptions/generated/operations.generated';
 import { MANUAL_OPERATIONS } from '../nodes/Beel/manualOperations';
 import { scopeAxesOf } from '../nodes/Beel/scope';
+import { version } from '../package.json';
 import { makeContext } from './helpers';
 
 /**
@@ -138,6 +139,10 @@ describe('the credential', () => {
 
 		expect(url).toBe(CONTRACT_PATHS.getMyIdentity);
 		expect(url).not.toMatch(/\{[a-z_]+\}/);
+	});
+
+	it('identifies the node and its version when testing itself', () => {
+		expect(new BeelApi().test.request.headers).toEqual({ 'BeeL-Client': `n8n/${version}` });
 	});
 });
 
