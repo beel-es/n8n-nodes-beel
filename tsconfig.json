@@ -18,6 +18,7 @@
     "skipLibCheck": true,
     "outDir": "./dist/",
     "esModuleInterop": true,
+    "resolveJsonModule": true,
     "types": ["node"]
   },
   "include": ["credentials/**/*", "nodes/**/*"],

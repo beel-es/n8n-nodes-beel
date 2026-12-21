@@ -6,7 +6,7 @@ import type {
 	Icon,
 } from 'n8n-workflow';
 
-import { contractPath } from '../nodes/Beel/GenericFunctions';
+import { CLIENT_HEADER, contractPath } from '../nodes/Beel/GenericFunctions';
 
 export class BeelApi implements ICredentialType {
 	name = 'beelApi';
@@ -67,6 +67,7 @@ export class BeelApi implements ICredentialType {
 			baseURL: '={{$credentials.baseUrl.replace(new RegExp("/$"), "")}}',
 			url: contractPath('getMyIdentity'),
 			method: 'GET',
+			headers: CLIENT_HEADER,
 		},
 	};
 }

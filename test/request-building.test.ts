@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { executeGeneratedOperation } from '../nodes/Beel/genericExecutor';
+import { version } from '../package.json';
 import {
 	ACCOUNT_BASE,
 	COMPANY_BASE,
@@ -446,6 +447,15 @@ describe('scoping', () => {
 });
 
 describe('headers', () => {
+	it('identifies the node and its version on every request', async () => {
+		const get = await run('invoice', 'get', { parameters: { invoiceId: INVOICE_ID } });
+		const post = await run('nif', 'validate', { parameters: { nif: 'B86561412' } });
+
+		for (const { request } of [get, post]) {
+			expect(request.headers).toHaveProperty('BeeL-Client', `n8n/${version}`);
+		}
+	});
+
 	it('adds an idempotency key to every POST', async () => {
 		const { request } = await run('nif', 'validate', { parameters: { nif: 'B86561412' } });
 
