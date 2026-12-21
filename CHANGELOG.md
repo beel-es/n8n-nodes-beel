@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+Sync with the current API contract.
+
+### Added
+
+- **Company → Get Metrics** and **Account → Get Metrics**: what a company, or every company of the account, invoiced and collected over a period.
+- **Payment Event → Get All In Company** and **Get All In Account**: payment events across every payment connection, without going connection by connection.
+- **BeeL Trigger**: `payment_event.payment_completed`, `payment_event.needs_action` and `payment_event.money_returned`.
+- Every request carries `BeeL-Client: n8n/<version>`, which tells the API which program and version is calling. It never authorizes anything.
+
 ## 0.5.0
 
 Sync with the API contract of the next release. Publish it once that contract is in production: until then the new operations answer `404`.
