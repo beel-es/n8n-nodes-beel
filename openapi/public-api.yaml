@@ -48941,7 +48941,7 @@ components:
             Plus any keys you set yourself on manually-created invoices (order ids, tenants, …).
             See the "Filtering by metadata" guide for the full list and query rules.
           example:
-            external_customer_id: cus_ULGk8bzIr88aag
+            external_customer_id: cus_Example123
             external_payment_id: pi_3NqFGb2eZvKYlo2C0z1234AB
             payment_intent_id: pi_3NqFGb2eZvKYlo2C0z1234AB
             charge_id: ch_3NqFGb2eZvKYlo2C1234CDEF
@@ -61379,8 +61379,8 @@ components:
             email: info@tuempresa.es
             phone: '+34912345678'
           recipient:
-            legal_name: Aleksei Borisov
-            email: asbfox@gmail.com
+            legal_name: Example Customer
+            email: customer@example.com
           lines:
             - description: Online subscription
               quantity: 1
@@ -61408,16 +61408,16 @@ components:
           payment_info:
             method: CARD
           metadata:
-            external_customer_id: cus_ULGk8bzIr88aag
-            external_payment_id: pi_3Tdpm4RzLnzHAY341P3TsOfk
-            payment_intent_id: pi_3Tdpm4RzLnzHAY341P3TsOfk
-            charge_id: ch_3Tdpm4RzLnzHAY341upZN1op
+            external_customer_id: cus_Example123
+            external_payment_id: pi_3Example
+            payment_intent_id: pi_3Example
+            charge_id: ch_3Example
             payment_provider: STRIPE_CONNECT
             stripe_fiscal_mode: INCLUSIVE
             original_amount: '99.00'
             original_currency: eur
             order_id: '1593'
-            site_url: https://superpole.es
+            site_url: https://shop.example.com
           verifactu:
             enabled: true
             invoice_hash: A7F3C9E2B1D4F8A6C3E9B2D5F1A8C4E7B9D2F5A1C8E4B7D3F9A2C6E1B5D8F4A7
