@@ -2,15 +2,19 @@
  * Generates `nodes/Beel/descriptions/generated/operations.generated.ts` from
  * `openapi/public-api.yaml`.
  *
- * Run `npm run generate` after updating the contract, and `npm run generate:check`
- * in CI — it fails when the committed artefact is stale or when the contract grew
- * an endpoint that is neither generated, hand-written nor explicitly excluded.
+ * `npm run contrato -- <folder with public-api.yaml>` brings in a new contract and
+ * regenerates; `npm run generate` only regenerates. `npm run generate:check` runs in
+ * CI and fails when the committed artefact is stale.
+ *
+ * Names already published never change and are never given to something else:
+ * operations are recorded in `operation-names.json`, which only grows, and fields
+ * keep the name they have in the committed artefact.
  *
  * Labels, descriptions, required fields, field constraints, pagination and list
  * keys all come from the contract; `config.ts` only holds what it cannot express.
  */
 
-import { readFileSync, writeFileSync } from 'fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
 import { parse } from 'yaml';
@@ -21,14 +25,20 @@ import {
 	EXCLUSIVE_FIELD_GROUPS,
 	LOAD_OPTIONS_BY_FIELD,
 	MANUAL_OPERATION_IDS,
-	OPERATION_NAMES,
 	REFERENCED_OPERATION_IDS,
 	RESERVED_PARAMETER_NAMES,
-	KEEP_NAME_ON_VALIDATION_CHANGE,
 	RESOURCES,
 	TAX_PERCENTAGES,
 } from './config';
-import { assertEnglishUiText, EXAMPLE_OVERRIDES, FIELD_UI_OVERRIDES, OPTION_NAME_OVERRIDES } from './ui-text';
+import recordedNames from './operation-names.json';
+import {
+	assertEnglishUiText,
+	EXAMPLE_OVERRIDES,
+	FIELD_UI_OVERRIDES,
+	looksSpanish,
+	OPTION_NAME_OVERRIDES,
+} from './ui-text';
+import { GENERATED_OPERATIONS as PUBLISHED_OPERATIONS } from '../nodes/Beel/descriptions/generated/operations.generated';
 import type {
 	GeneratedField,
 	GeneratedOperation,
@@ -39,11 +49,15 @@ import { scopeAxesOf } from '../nodes/Beel/scope';
 
 const ROOT = join(__dirname, '..');
 const SPEC_PATH = join(ROOT, 'openapi', 'public-api.yaml');
+const NAMES_PATH = join(ROOT, 'scripts', 'operation-names.json');
 const OUTPUT_PATH = join(ROOT, 'nodes', 'Beel', 'descriptions', 'generated', 'operations.generated.ts');
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
 type Json = Record<string, any>;
+
+const checking = process.argv.includes('--check');
+if (!checking && process.argv[2]) copyFileSync(join(process.argv[2], 'public-api.yaml'), SPEC_PATH);
 
 const spec: Json = parse(readFileSync(SPEC_PATH, 'utf8'));
 
@@ -130,7 +144,12 @@ function enumOptions(schema: Json): GeneratedField['options'] | undefined {
 		// would turn 9.5 into "9 5".
 		name:
 			OPTION_NAME_OVERRIDES[String(value)] ??
-			(typeof value === 'number' ? `${value}%` : titleCase(String(value))),
+			// A Spanish member nobody has translated yet shows the API's own value.
+			(typeof value === 'number'
+				? `${value}%`
+				: looksSpanish(titleCase(value))
+					? value
+					: titleCase(value)),
 		value,
 		...(docs.has(String(value)) ? { description: docs.get(String(value)) } : {}),
 	}));
@@ -339,6 +358,13 @@ function withoutEmptyChoice(field: GeneratedField): GeneratedField {
 	return { ...field, options, default: options[0].value };
 }
 
+/** The contract's example as a placeholder; a Spanish one nobody has translated is left out. */
+function examplePlaceholder(example: unknown): { placeholder?: string } {
+	if (example === undefined) return {};
+	const placeholder = EXAMPLE_OVERRIDES[String(example)] ?? String(example);
+	return looksSpanish(placeholder) ? {} : { placeholder };
+}
+
 /** Maps one OpenAPI property to a single generated field, or `null` when unsupported. */
 function toField(apiName: string, rawSchema: Json, required: boolean, depth = 0): GeneratedField | null {
 	const schema = deref(rawSchema);
@@ -395,9 +421,7 @@ function toField(apiName: string, rawSchema: Json, required: boolean, depth = 0)
 				default: uiOverride.default ?? schema.default ?? '',
 				...(uiOverride.placeholder !== undefined
 					? { placeholder: uiOverride.placeholder }
-					: schema.example !== undefined
-						? { placeholder: EXAMPLE_OVERRIDES[String(schema.example)] ?? String(schema.example) }
-						: {}),
+					: examplePlaceholder(schema.example)),
 			});
 
 		case 'integer':
@@ -599,13 +623,18 @@ function buildOperation(operationId: string, operation: string): GeneratedOperat
 	const optionalFields: GeneratedField[] = [];
 
 	for (const [apiName, propertySchema] of Object.entries((body.properties ?? {}) as Json)) {
-		const fields = toFields(apiName, propertySchema as Json, bodyRequired.has(apiName));
-		if (!fields) {
-			throw new Error(
-				`"${operationId}" has a field "${apiName}" the generator cannot map to a form control. ` +
-					'Add the operation to MANUAL_OPERATION_IDS and hand-write it.',
-			);
-		}
+		// A shape with no form control is edited as JSON, like free-form maps.
+		const fields = toFields(apiName, propertySchema as Json, bodyRequired.has(apiName)) ?? [
+			{
+				name: apiName,
+				apiName,
+				displayName: titleCase(apiName),
+				description: firstSentence(deref(propertySchema as Json).description),
+				...(bodyRequired.has(apiName) ? { required: true } : {}),
+				type: 'json' as const,
+				default: deref(propertySchema as Json).type === 'array' ? '[]' : '{}',
+			},
+		];
 
 		if (bodyRequired.has(apiName)) requiredFields.push(...fields);
 		else optionalFields.push(...fields);
@@ -643,65 +672,112 @@ function buildOperation(operationId: string, operation: string): GeneratedOperat
 	};
 }
 
-// Resource order in the dropdown follows RESOURCES; operations follow OPERATION_NAMES.
-const operations: GeneratedOperation[] = Object.entries(OPERATION_NAMES)
-	.map(([operationId, operation]) => buildOperation(operationId, operation))
-	.sort((a, b) => {
-		const order = RESOURCES.findIndex((r) => r.resource === a.resource) -
-			RESOURCES.findIndex((r) => r.resource === b.resource);
-		return order !== 0 ? order : 0;
+// ── Which operations, and what they are called ──────────────────────────────
+
+const warnings: string[] = [];
+const names: Record<string, string> = { ...recordedNames };
+const notGenerated = new Set([...MANUAL_OPERATION_IDS, ...REFERENCED_OPERATION_IDS, ...EXCLUDED_OPERATION_IDS]);
+
+/** A file going in or out needs hand-written code; the generator only speaks JSON. */
+function movesAFile(definition: Json): boolean {
+	const success = Object.entries((definition.responses ?? {}) as Json).find(([status]) => status.startsWith('2'));
+	return [definition.requestBody, success?.[1]].some((part) => {
+		const content = deref(part).content;
+		return content !== undefined && content['application/json'] === undefined;
 	});
-
-// ── Name disambiguation ─────────────────────────────────────────────────────
-// n8n stores parameter values by name, so two operations may only share a name
-// when the definitions are identical. Otherwise the later one gets a suffix.
-
-const signatures = new Map<string, string>();
-
-function withoutValidation(signature: string): string {
-	const { validation, ...rest } = JSON.parse(signature) as Record<string, unknown>;
-	return JSON.stringify(rest);
 }
+
+// An operation that is new in the contract takes its own operationId as its name.
+for (const [operationId, { definition }] of specOperations) {
+	if (names[operationId] || notGenerated.has(operationId)) continue;
+	if (definition.deprecated || definition['x-scalar-ignore'] || !resourceByTag.has(definition.tags?.[0])) continue;
+
+	if (movesAFile(definition)) {
+		warnings.push(`"${operationId}" moves a file, so it is not offered until it is hand-written.`);
+		continue;
+	}
+	names[operationId] = Object.values(names).includes(operationId) ? `${operationId}Operation` : operationId;
+}
+
+const offered = Object.keys(names).filter((operationId) => {
+	if (specOperations.has(operationId)) return true;
+	warnings.push(`"${operationId}" left the contract: it is no longer offered, and its name stays taken.`);
+	return false;
+});
+
+// Resource order in the dropdown follows RESOURCES; operations follow the record.
+const resourceOrder = RESOURCES.map(({ resource }) => resource);
+const operations: GeneratedOperation[] = offered
+	.map((operationId) => buildOperation(operationId, names[operationId]))
+	.sort((a, b) => resourceOrder.indexOf(a.resource) - resourceOrder.indexOf(b.resource));
+
+// ── Field names ─────────────────────────────────────────────────────────────
+// n8n stores parameter values by name, so a field keeps the name it has in the
+// committed artefact whatever else changes in the contract: renaming it would
+// blank it in every saved workflow. A new field shares a name only when the
+// definitions are identical; otherwise it gets a suffix.
+
+const fieldsByLocation = (operation: GeneratedOperation) => [
+	...operation.pathParams.map((field) => [`${operation.operationId} path ${field.apiName}`, field] as const),
+	...operation.requiredFields.map((field) => [`${operation.operationId} field ${field.apiName}`, field] as const),
+];
+
+// Only behaviour has to match: two endpoints often word the same parameter
+// differently, and that is no reason to fragment it into two names.
+function signatureOf({ name, description, placeholder, displayName, ...behaviour }: GeneratedField): string {
+	return JSON.stringify(behaviour);
+}
+
+const publishedFields = new Map(PUBLISHED_OPERATIONS.flatMap(fieldsByLocation));
+const signatures = new Map([...publishedFields.values()].map((field) => [field.name, signatureOf(field)]));
 
 for (const operation of operations) {
 	const suffix = `${operation.resource}_${operation.operation}`;
 
-	for (const field of [...operation.pathParams, ...operation.requiredFields]) {
+	for (const [location, field] of fieldsByLocation(operation)) {
+		const published = publishedFields.get(location);
+		if (published) {
+			field.name = published.name;
+			continue;
+		}
+
 		// A generated field must never shadow a parameter the node defines itself,
 		// or reading one would silently return the other's value.
-		if (RESERVED_PARAMETER_NAMES.includes(field.name)) {
+		const signature = signatureOf(field);
+		const taken = signatures.get(field.name);
+		if (RESERVED_PARAMETER_NAMES.includes(field.name) || (taken !== undefined && taken !== signature)) {
 			field.name = `${field.name}_${suffix}`;
 		}
-
-		// Only behaviour has to match: two endpoints often word the same parameter
-		// differently, and that is no reason to fragment it into two names.
-		const { name, description, placeholder, displayName, ...rest } = field;
-		const signature = JSON.stringify(rest);
-		const existing = signatures.get(field.name);
-
-		if (existing === undefined) {
-			signatures.set(field.name, signature);
-			continue;
-		}
-		if (existing === signature) continue;
-		if (
-			KEEP_NAME_ON_VALIDATION_CHANGE.includes(operation.operationId) &&
-			field.type === 'string' &&
-			withoutValidation(existing) === withoutValidation(signature)
-		) {
-			continue;
-		}
-
-		field.name = `${field.name}_${suffix}`;
 		signatures.set(field.name, signature);
 	}
 }
+
+// ── Webhook events ──────────────────────────────────────────────────────────
+
+const eventSchema: Json = spec.components?.schemas?.WebhookEventTypeEnum ?? {};
+if (!eventSchema.enum?.length) {
+	throw new Error('The contract has no `WebhookEventTypeEnum`: the BeeL Trigger has nothing to subscribe to.');
+}
+
+// The contract explains each event in a "- `event` — meaning" bullet. The first
+// clause is enough for a dropdown; the rest is in the API reference.
+const eventMeanings = new Map(
+	[...String(eventSchema.description).matchAll(/^- `([^`]+)` — ((?:.+\n?(?!- |\n))+.*)/gm)].map(([, event, text]) => [
+		event,
+		firstSentence(text.replace(/BeeL\./g, 'BeeL').replace(/`/g, '').split(';')[0]),
+	]),
+);
+const webhookEvents = (eventSchema.enum as string[]).map((event) => ({
+	name: titleCase(event),
+	value: event,
+	description: eventMeanings.get(event) ?? titleCase(event),
+}));
 
 // ── English-only check ──────────────────────────────────────────────────────
 // Runs before anything is written, and again on every `--check` in CI: the
 // contract is Spanish, the editor may not be, and this is the seam between them.
 
-assertEnglishUiText(operations);
+assertEnglishUiText([operations, webhookEvents]);
 
 // ── Contract paths for the hand-written code ────────────────────────────────
 // Anything a `.ts` file calls by hand gets its URL from here rather than typing
@@ -725,22 +801,6 @@ const contractPaths = Object.fromEntries(
 
 // ── Coverage checks ─────────────────────────────────────────────────────────
 
-// An endpoint can be both an operation and something a loader calls, so dedupe.
-const exposed = [...new Set([...Object.keys(OPERATION_NAMES), ...referenced])];
-
-const covered = new Set([...exposed, ...EXCLUDED_OPERATION_IDS]);
-
-/**
- * Endpoints the contract has and the config says nothing about.
- *
- * Deprecated ones are not a gap: the contract marks them, and the node has
- * moved to whatever replaced them. Only a live endpoint is a decision waiting
- * to be made.
- */
-const uncovered = [...specOperations.entries()]
-	.filter(([operationId, found]) => !covered.has(operationId) && !found.definition.deprecated)
-	.map(([operationId]) => operationId);
-
 /**
  * Endpoints the node uses that the contract has since deprecated.
  *
@@ -750,19 +810,12 @@ const uncovered = [...specOperations.entries()]
  * started resolving to the wrong company. A deprecation is the API telling us
  * where the work is — so it fails the build, with the endpoints to migrate.
  */
-const deprecatedInUse = exposed.filter((operationId) => specOperations.get(operationId)?.definition.deprecated);
+const deprecatedInUse = [...new Set([...offered, ...referenced])].filter((operationId) => specOperations.get(operationId)?.definition.deprecated);
 
-/** Exclusions the contract has since dropped, so the list does not rot. */
-const staleExclusions = EXCLUDED_OPERATION_IDS.filter((operationId) => !specOperations.has(operationId));
-
-// ── Webhook events ──────────────────────────────────────────────────────────
-// The Trigger's event list mirrors the contract's enum. Emitting it here means a
-// re-sync that adds an event fails the test that pins the Trigger's labels,
-// instead of the dropdown silently missing it.
-
-const webhookEvents = spec.components?.schemas?.WebhookEventTypeEnum?.enum as string[] | undefined;
-if (!webhookEvents?.length) {
-	throw new Error('The contract has no `WebhookEventTypeEnum`: the BeeL Trigger has nothing to subscribe to.');
+for (const operationId of EXCLUDED_OPERATION_IDS) {
+	if (!specOperations.has(operationId)) {
+		warnings.push(`"${operationId}" left the contract: drop it from EXCLUDED_OPERATION_IDS.`);
+	}
 }
 
 // ── Emit ────────────────────────────────────────────────────────────────────
@@ -775,6 +828,8 @@ const output = `/**
  *
  * Hand-written operations live in \`../InvoiceDescription.ts\`.
  */
+
+import type { INodePropertyOptions } from 'n8n-workflow';
 
 import type { GeneratedOperation, GeneratedResource } from './types';
 
@@ -797,64 +852,34 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = ${JSON.stringify(opera
  */
 export const CONTRACT_PATHS: Record<string, string> = ${JSON.stringify(contractPaths, null, '\t')};
 
-/** \`WebhookEventTypeEnum\`, in contract order: every event a subscription can listen to. */
-export const CONTRACT_WEBHOOK_EVENTS: string[] = ${JSON.stringify(webhookEvents, null, '\t')};
+/** Every event a subscription can listen to, in contract order. */
+export const WEBHOOK_EVENTS: INodePropertyOptions[] = ${JSON.stringify(webhookEvents, null, '\t')};
 `;
 
-/**
- * Problems that make the artefact wrong rather than merely incomplete, so they
- * fail `npm run generate` too — regenerating onto a deprecated route would just
- * commit the drift instead of surfacing it.
- */
-const blocking: string[] = [];
+for (const warning of warnings) console.warn(`WARNING: ${warning}`);
 
+// Regenerating onto a deprecated route would just commit the drift instead of
+// surfacing it, so this fails `npm run generate` too.
 if (deprecatedInUse.length > 0) {
-	blocking.push(
-		`The contract deprecated ${deprecatedInUse.length} endpoint(s) this node still calls:\n  ` +
+	console.error(
+		`\nThe contract deprecated ${deprecatedInUse.length} endpoint(s) this node still calls:\n  ` +
 			`${deprecatedInUse.join('\n  ')}\n` +
-			'Each has a replacement in the contract — find it, map it in scripts/config.ts, and ' +
-			'update any caller. Do not silence this by excluding them: EXCLUDED_OPERATION_IDS is ' +
-			'for live endpoints deliberately not exposed.',
+			'Each has a replacement in the contract. In scripts/operation-names.json, give the ' +
+			'replacement the name of the old endpoint, and update any hand-written caller.\n',
 	);
+	process.exit(1);
 }
 
-if (staleExclusions.length > 0) {
-	blocking.push(
-		`EXCLUDED_OPERATION_IDS names ${staleExclusions.length} endpoint(s) the contract no longer ` +
-			`has:\n  ${staleExclusions.join('\n  ')}\nDrop them from scripts/config.ts.`,
-	);
-}
+const record = `${JSON.stringify(names, null, '\t')}\n`;
 
-if (process.argv.includes('--check')) {
-	const problems = [...blocking];
-
-	if (uncovered.length > 0) {
-		problems.push(
-			`The contract has ${uncovered.length} live endpoint(s) that are neither generated, ` +
-				`hand-written nor excluded:\n  ${uncovered.join('\n  ')}\n` +
-				'Add them to scripts/config.ts (OPERATION_NAMES, MANUAL_OPERATION_IDS or EXCLUDED_OPERATION_IDS).',
-		);
-	}
-
-	if (readFileSync(OUTPUT_PATH, 'utf8') !== output) {
-		problems.push('operations.generated.ts is stale — run `npm run generate` and commit the result.');
-	}
-
-	if (problems.length > 0) {
-		console.error(`\n${problems.join('\n\n')}\n`);
+if (checking) {
+	if (readFileSync(OUTPUT_PATH, 'utf8') !== output || readFileSync(NAMES_PATH, 'utf8') !== record) {
+		console.error('\nThe generated files are stale — run `npm run generate` and commit the result.\n');
 		process.exit(1);
 	}
-
-	console.log(`OK — ${operations.length} generated operations, contract fully covered.`);
+	console.log(`OK — ${operations.length} generated operations.`);
 } else {
-	if (blocking.length > 0) {
-		console.error(`\n${blocking.join('\n\n')}\n`);
-		process.exit(1);
-	}
-
 	writeFileSync(OUTPUT_PATH, output);
+	writeFileSync(NAMES_PATH, record);
 	console.log(`Wrote ${operations.length} operations to ${OUTPUT_PATH.replace(`${ROOT}/`, '')}`);
-	if (uncovered.length > 0) {
-		console.warn(`WARNING: ${uncovered.length} uncovered endpoint(s): ${uncovered.join(', ')}`);
-	}
 }

@@ -1,14 +1,21 @@
 /**
  * Configuration for the OpenAPI → n8n generator.
  *
- * Only what the contract cannot tell us lives here: which endpoints are worth
- * exposing, and what an operation is called in the UI. Everything else — labels,
- * descriptions, required fields, pagination, list keys — is derived in
- * `generate.ts` straight from `openapi/public-api.yaml`.
+ * Only what the contract cannot tell us lives here, starting with which tags are
+ * worth exposing. Everything else — labels, descriptions, required fields,
+ * pagination, list keys — is derived in `generate.ts` straight from
+ * `openapi/public-api.yaml`. The name of each operation is recorded in
+ * `operation-names.json`.
  */
 
 /**
  * OpenAPI tag → n8n resource. Order defines the Resource dropdown.
+ *
+ * This is what decides the surface: every live operation of a tag listed here is
+ * offered, and a tag that is not listed stays out. Left out on purpose: imports,
+ * email setup, invoice designs, custom field definitions, data connections, BeeL's
+ * own automations, team members, webhook subscriptions (the Trigger owns them) and
+ * request logs. They are set up or read in the dashboard, not driven by a workflow.
  *
  * Every tag here is a company- or account-scoped one: the contract retired the
  * flat `/v1/invoices`-style routes (they are all `deprecated: true` and the
@@ -29,155 +36,6 @@ export const RESOURCES: Array<{ resource: string; displayName: string; tags: str
 	{ resource: 'paymentEvent', displayName: 'Payment Event', tags: ['CompanyPaymentEvents', 'AccountPaymentEvents'] },
 	{ resource: 'invoiceReply', displayName: 'Invoice Reply', tags: ['CompanyInvoiceReplies'] },
 ];
-
-/**
- * `operationId` → n8n operation name. Being an explicit map keeps the dropdown
- * stable when the contract renames an operationId, and doubles as the allow-list:
- * an endpoint that is not here, not manual and not excluded fails the drift check.
- */
-export const OPERATION_NAMES: Record<string, string> = {
-	// Invoice — /v1/companies/{company_id}/invoices/...
-	listCompanyInvoices: 'getAll',
-	createCompanyInvoice: 'create',
-	getCompanyInvoice: 'get',
-	patchCompanyInvoice: 'update',
-	deleteCompanyInvoice: 'delete',
-	// The old `POST /duplicate` is now a sibling sub-resource: same act, and it is
-	// the only way to copy an invoice, so it keeps the name workflows already use.
-	createCompanyInvoiceDerivation: 'duplicate',
-	issueCompanyInvoice: 'issue',
-	voidCompanyInvoice: 'void',
-	createCompanyCorrectiveInvoice: 'createCorrective',
-	// A full invoice issued in exchange for simplified ones when the customer asks
-	// for one with their details. Not a corrective: the simplified invoices end
-	// `VOIDED` with `void_cause` `EXCHANGED`.
-	createCompanySimplifiedExchange: 'exchangeSimplified',
-	// One `PUT .../status` replaces mark-paid, mark-sent and revert-to-issued: the
-	// contract now has one vocabulary for the commercial status instead of a verb
-	// per transition. Issuing and voiding stay separate — they are fiscal acts.
-	setCompanyInvoiceStatus: 'setStatus',
-	// Scheduling is a sub-resource: PUT schedules or reschedules, DELETE unschedules.
-	getCompanyInvoiceSchedule: 'getSchedule',
-	setCompanyInvoiceSchedule: 'schedule',
-	deleteCompanyInvoiceSchedule: 'unschedule',
-	patchCompanyInvoiceSchedule: 'updateSchedule',
-	sendCompanyInvoice: 'send',
-	convertCompanyProformaToInvoice: 'convertToInvoice',
-	// A signed URL to a rendered image of the invoice, returned as JSON.
-	getCompanyInvoicePreview: 'getPreview',
-	// The invoice's VeriFactu records (registration, and cancellation if voided),
-	// each with its own AEAT status: what to read when `verifactu` on the invoice
-	// only summarises the registration.
-	listCompanyInvoiceVerifactuRecords: 'getVerifactuRecords',
-	// The same, for every compliance system (VeriFactu, SII, TicketBAI): one entry per
-	// submission, each with its own status.
-	listCompanyInvoiceComplianceSubmissions: 'getComplianceSubmissions',
-	// Customer
-	listCompanyCustomers: 'getAll',
-	createCompanyCustomer: 'create',
-	getCompanyCustomer: 'get',
-	patchCompanyCustomer: 'update',
-	deleteCompanyCustomer: 'delete',
-	// Product. `GET /v1/products/search` was withdrawn: searching is `?q=` on the
-	// list, which returns at least the same results in the paginated envelope.
-	listCompanyProducts: 'getAll',
-	createCompanyProduct: 'create',
-	getCompanyProduct: 'get',
-	patchCompanyProduct: 'update',
-	deleteCompanyProduct: 'delete',
-	// Series
-	listCompanySeries: 'getAll',
-	createCompanySeries: 'create',
-	getCompanySeries: 'get',
-	patchCompanySeries: 'update',
-	deleteCompanySeries: 'delete',
-	setCompanyDefaultSeries: 'setDefault',
-	getCompanyDefaultSeries: 'getDefaults',
-	ensureCompanyDefaultSeries: 'ensureDefaults',
-	// Recurring invoice. Pause/resume are two values of one status, as with invoices.
-	listCompanyRecurringInvoices: 'getAll',
-	createCompanyRecurringInvoice: 'create',
-	getCompanyRecurringInvoice: 'get',
-	patchCompanyRecurringInvoice: 'update',
-	deleteCompanyRecurringInvoice: 'delete',
-	setCompanyRecurringInvoiceStatus: 'setStatus',
-	skipCompanyRecurringInvoice: 'skipNext',
-	generateCompanyRecurringInvoiceNow: 'generateNow',
-	getCompanyRecurringInvoiceNextOccurrence: 'getNextOccurrence',
-	getCompanyRecurringInvoiceHistory: 'getHistory',
-	getCompanyRecurringInvoiceStats: 'getStats',
-	createCompanyRecurringInvoiceDerivation: 'createFromInvoice',
-	// Configuration. Tax and VeriFactu settings are per company now; the tax-type
-	// and customisation catalogues are platform-wide and no longer company-scoped.
-	getCompanyTaxConfiguration: 'getTaxConfiguration',
-	getCompanyVeriFactuConfiguration: 'getVerifactu',
-	listTaxTypes: 'getTaxTypes',
-	listInvoiceCustomizationOptions: 'getInvoiceCustomization',
-	// Which compliance systems apply to the company and from when. Read-only here:
-	// turning one on or off is a one-off decision taken in the dashboard.
-	getCompanyCompliance: 'getCompliance',
-	// NIF
-	validateNif: 'validate',
-	// Company (multi-NIF). The collection hangs off the account; a single company
-	// is addressed directly, as is the VeriFactu representation flow that
-	// registers its NIF with the AEAT.
-	createCompany: 'create',
-	listCompanies: 'getAll',
-	getCompanyById: 'get',
-	patchCompanyById: 'update',
-	deleteCompanyById: 'delete',
-	generateCompanyRepresentation: 'generateRepresentation',
-	downloadCompanyRepresentationDocument: 'downloadRepresentation',
-	getCompanyRepresentation: 'getRepresentationStatus',
-	cancelCompanyRepresentation: 'cancelRepresentation',
-	// Whether the NIF can issue right now, and what is missing if not. The gate
-	// an onboarding flow checks before telling a client they are live.
-	getCompanyIssuingReadiness: 'getIssuingReadiness',
-	listCompanyStats: 'getStats',
-	getCompanyFiscalSummary: 'getFiscalSummary',
-	getCompanyMetrics: 'getMetrics',
-	// Account (provisioning). A platform — tax advisory firm, SaaS, marketplace — creates
-	// and hands over accounts by API, repeatedly. `provisionAccount` is
-	// idempotent by `external_ref`, so a re-run never duplicates one.
-	provisionAccount: 'provision',
-	listAccounts: 'getAll',
-	getAccount: 'get',
-	getAccountUsage: 'getUsage',
-	getAccountMetrics: 'getMetrics',
-	// Claim tokens expire after 30 days and re-issuing invalidates the previous
-	// one, so a portfolio needs to re-send them on a schedule.
-	createAccountClaimToken: 'createClaimToken',
-	// Payment connections: the white-label flow that lets a managed NIF's holder
-	// connect Stripe, after which BeeL auto-invoices every charge.
-	listCompanyPaymentConnections: 'getAll',
-	initiatePaymentConnection: 'initiate',
-	updateCompanyPaymentConnection: 'update',
-	disconnectCompanyPaymentConnection: 'disconnect',
-	// Payment events. There is NO webhook for a charge that failed to invoice, and
-	// the list has no server-side filter, so finding them means sweeping this
-	// collection and sifting on `needs_action` — which is why these are exposed.
-	listCompanyPaymentEvents: 'getAll',
-	getCompanyPaymentEvent: 'get',
-	// The same events across the whole company or account, without going connection
-	// by connection.
-	listAllCompanyPaymentEvents: 'getAllInCompany',
-	listAccountPaymentEvents: 'getAllInAccount',
-	retryCompanyPaymentEvent: 'retry',
-	generateCompanyPaymentEventDraft: 'generateDraft',
-	// Closing an event by hand: resolved when it was invoiced outside BeeL,
-	// discarded when it should never be invoiced, and restore undoes a discard.
-	resolveCompanyPaymentEvent: 'resolve',
-	discardCompanyPaymentEvent: 'discard',
-	restoreCompanyPaymentEvent: 'restore',
-	// Invoice replies: what customers answer about an invoice. A workflow started by
-	// `invoice.reply.received` reads the reply and its attachments; `create` registers
-	// a message received on a channel of your own.
-	listCompanyInvoiceReplies: 'getAll',
-	getCompanyInvoiceReply: 'get',
-	createCompanyInvoiceReply: 'create',
-	deleteCompanyInvoiceReply: 'delete',
-	getCompanyInvoiceReplyAttachment: 'getAttachment',
-};
 
 /**
  * Hand-written instead of generated: they move a file rather than JSON — two
@@ -218,84 +76,21 @@ export const REFERENCED_OPERATION_IDS = [
 ];
 
 /**
- * Live endpoints deliberately not exposed, listed so the drift check separates
- * "decided no" from "not looked at".
- *
- * Deprecated endpoints do NOT belong here: the contract already marks them, and
- * `generate.ts` excludes them from that flag. Enumerating them by hand would
- * mean ~90 identifiers that go stale the day the API deletes them at sunset,
- * with nothing to say so.
+ * Operations left out although their tag is exposed. Deprecated endpoints do NOT
+ * belong here: the contract already marks them.
  */
 export const EXCLUDED_OPERATION_IDS = [
-	// Bulk, import and export — n8n's own batching and file nodes do this better.
-	'createCompanyCustomersBulk', 'deleteCompanyCustomersBulk',
-	'createCompanyCustomerImport', 'previewCompanyCustomerImport', 'downloadCustomerImportTemplate',
+	// Bulk and export — n8n's own batching and file nodes do this better.
+	'createCompanyCustomersBulk', 'deleteCompanyCustomersBulk', 'createCompanyCustomerExport',
 	'createCompanyProductsBulk', 'deleteCompanyProductsBulk',
 	'createCompanyInvoiceBatch', 'createCompanyInvoicePdfArchive', 'createCompanyInvoiceDelivery',
-	'createCompanyInvoiceExport', 'createCompanyInvoicesBulk', 'createCompanyCustomerExport',
-	'createAccountImport', 'previewAccountImport', 'downloadAccountImportTemplate',
-	// `PUT /v1/configuration/series/{series_id}`: the only flat route the contract
-	// does not mark deprecated, though every sibling is and the company-scoped
-	// `patchCompanySeries` replaces it. Excluded by hand until the flag catches up.
-	'updateSeries',
-	// One-off configuration, genuinely done once in the dashboard: branding,
-	// template customisation, and the tax/VeriFactu settings of a NIF.
-	'updateMe', 'updateCompanyTaxConfiguration', 'updateCompanyVeriFactuConfiguration',
-	'uploadCompanyLogoById', 'deleteCompanyLogoById',
-	'getCompanyInvoiceCustomization', 'updateCompanyInvoiceCustomization',
-	'activateCompanyById', 'deactivateCompanyById',
-	// Custom field definitions and the sender's email setup (address, domains, template
-	// variables) are configured once in the dashboard. Invoices already carry
-	// `custom_fields` as plain fields, so a workflow does not need to manage the definitions.
-	'listCompanyCustomFields', 'getCompanyCustomField', 'upsertCompanyCustomField',
-	'listCompanyCustomFieldOptions', 'createCompanyCustomFieldOption', 'getCompanyCustomFieldOption',
-	'patchCompanyCustomFieldOption',
-	'getCompanyEmailConfiguration', 'updateCompanyEmailConfiguration', 'listEmailTemplateVariables',
-	'listAccountEmailDomains', 'createAccountEmailDomain', 'getAccountEmailDomain',
-	'deleteAccountEmailDomain', 'verifyAccountEmailDomain', 'setAccountEmailDomainDefault',
-	// Invoice designs and turning a compliance system on or off: set up once per NIF.
-	'listCompanyInvoiceDesigns', 'createCompanyInvoiceDesign', 'previewCompanyInvoiceDesign',
-	'getCompanyInvoiceDesign', 'patchCompanyInvoiceDesign', 'deleteCompanyInvoiceDesign',
-	'setCompanyDefaultInvoiceDesign', 'listCompanyInvoiceDesignVersions', 'getCompanyInvoiceDesignVersion',
+	'createCompanyInvoiceExport', 'createCompanyInvoicesBulk',
+	// Set up once per NIF, in the dashboard.
+	'updateCompanyTaxConfiguration', 'updateCompanyVeriFactuConfiguration',
 	'activateCompanyComplianceSystem', 'deactivateCompanyComplianceSystem',
-	// Data connections (BigQuery and the like) are connected in the dashboard, and
-	// querying one returns raw rows that n8n's own database nodes already reach.
-	'listCompanyConnections', 'createCompanyConnection', 'getCompanyConnection',
-	'disconnectCompanyConnection', 'queryCompanyConnection',
-	// BeeL's own automations (flows, runs, approvals, sheets): a workflow engine of its
-	// own, driven from the BeeL app. Its approval events still reach the Trigger.
-	'listNodes', 'listFlows', 'checkFlow', 'getFlow', 'saveFlow', 'runFlow',
-	'listFlowRuns', 'getFlowRun', 'listFlowRunInvoices', 'getFlowRunStepInput', 'getFlowRunStepOutput',
-	'getFlowRunStepInputFull', 'getFlowRunStepOutputFull', 'listSheets', 'putSheet', 'listSheetRows',
-	'listSheetLoads', 'loadSheet', 'startInstallation', 'completeInstallation', 'getInstallation',
-	'listApprovals', 'getApproval', 'decideApproval', 'reviewFlowRun',
-	// Ending or re-levelling the management of a provisioned account. Left out
-	// deliberately: offboarding is as automatable as onboarding, but these are
-	// destructive over someone else's fiscal data and rare enough that doing them
-	// deliberately in the dashboard is the safer default. Reconsider on request.
+	// Ending or re-levelling the management of a provisioned account: destructive
+	// over someone else's fiscal data, so the dashboard is the safer default.
 	'changeManagedAccountAccessLevel', 'endAccountManagement',
-	// Webhook subscriptions are managed by the BeeL Trigger node, which uses the
-	// four in REFERENCED_OPERATION_IDS; the rest have no place in a workflow.
-	'getAccountWebhookSubscription', 'listAccountWebhookDeliveries',
-	'retryAccountWebhookDelivery', 'testAccountWebhookSubscription', 'rotateAccountWebhookSecret',
-	// Team administration inside an account: who else can log in and what they
-	// reach. Occasional, and done by a person, not by a workflow.
-	'listAccountMembers', 'getAccountMember', 'patchAccountMember', 'deleteAccountMember',
-	'listAccountMemberGrants', 'putAccountMemberGrant', 'deleteAccountMemberGrant', 'putAccountOwner',
-	'replaceAccountMemberGrants',
-	'listAccountInvitations', 'createAccountInvitation', 'getAccountInvitation', 'deleteAccountInvitation',
-	// Received invoices and inboxes: not part of the public API reference yet, so
-	// the node does not expose them.
-	'listReceivedInvoices', 'createReceivedInvoice', 'getReceivedInvoice', 'patchReceivedInvoice',
-	'validateReceivedInvoice', 'rejectReceivedInvoice', 'listReceivedInvoicePayments',
-	'createReceivedInvoicePayment', 'deleteReceivedInvoicePayment',
-	'listInboxes', 'createInbox', 'getInbox', 'patchInbox', 'deleteInbox',
-	'listInboxItems', 'uploadInboxItem', 'getInboxItem', 'getInboxItemFile', 'convertInboxItem',
-	'listAccountInboxItems', 'assignAccountInboxItem',
-	// Observability: request and email delivery logs, read in the dashboard when
-	// debugging rather than driven from a workflow.
-	'listAccountRequestLogs', 'getAccountRequestLog',
-	'listAccountEmailDeliveries', 'getAccountEmailDeliveryIndicators', 'getAccountEmailDelivery',
 ];
 
 /**
@@ -318,23 +113,6 @@ export const RESERVED_PARAMETER_NAMES = [
 	'binaryPropertyName',
 	'inputBinaryField',
 	'draftPreview',
-];
-
-/**
- * Operations whose fields keep the name they shipped with when a re-sync changes
- * only their string validation.
- *
- * n8n stores a workflow's values by parameter name, so a rename blanks every
- * saved workflow's field. The disambiguation below treats any difference as a
- * different parameter, but a string's `validation` never reaches the n8n
- * property: the executor checks it against the operation's own field. Listing an
- * operation here stops a tightened pattern or length in the contract from
- * renaming, say, `name` to `name_recurringInvoice_create`.
- */
-export const KEEP_NAME_ON_VALIDATION_CHANGE = [
-	// `name` gained `pattern` and `minLength` in the contract (it must not start blank).
-	'createCompanyRecurringInvoice',
-	'createCompanyRecurringInvoiceDerivation',
 ];
 
 /** Fields that get a resource dropdown instead of a free-text UUID. */
@@ -410,6 +188,8 @@ export const DISPLAY_NAME_OVERRIDES: Record<string, string> = {
 	irpf: 'IRPF',
 	irpf_rate: 'IRPF Rate',
 	url: 'URL',
+	pdf: 'PDF',
+	verifactu: 'VeriFactu',
 	web: 'Website',
 	cc: 'CC',
 	q: 'Search Query',

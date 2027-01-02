@@ -7,6 +7,8 @@
  * Hand-written operations live in `../InvoiceDescription.ts`.
  */
 
+import type { INodePropertyOptions } from 'n8n-workflow';
+
 import type { GeneratedOperation, GeneratedResource } from './types';
 
 /** Resource dropdown, in the order declared in scripts/config.ts. */
@@ -117,7 +119,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "PAID",
 						"value": "PAID",
-						"description": "Invoice paid"
+						"description": "Invoice paid."
 					},
 					{
 						"name": "OVERDUE",
@@ -458,7 +460,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			{
 				"name": "verifactu_status",
 				"apiName": "verifactu_status",
-				"displayName": "Verifactu Status",
+				"displayName": "VeriFactu Status",
 				"description": "Filter by the VeriFactu submission status of the invoice, using the very same vocabulary that `verifactu.submission_status` publishes on each invoice",
 				"type": "options",
 				"options": [
@@ -496,7 +498,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			{
 				"name": "verifactu_enabled",
 				"apiName": "verifactu_enabled",
-				"displayName": "Verifactu Enabled",
+				"displayName": "VeriFactu Enabled",
 				"description": "Filter by whether VeriFactu is enabled for the invoice — the same flag published as `verifactu.enabled`",
 				"type": "boolean",
 				"default": false
@@ -1864,7 +1866,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "metadata",
 				"apiName": "metadata",
 				"displayName": "Metadata",
-				"description": "Your own key/value pairs to cross-reference this invoice with records in your system (order ids, tenants, internal codes)",
+				"description": "Your own key/value pairs to cross-reference this invoice with records in your system (order ids, tenants)",
 				"type": "json",
 				"default": "{}"
 			},
@@ -1926,7 +1928,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "wait_for_pdf",
 						"apiName": "wait_for_pdf",
-						"displayName": "Wait For Pdf",
+						"displayName": "Wait For PDF",
 						"description": "Only applies when `issue_directly` is `true`",
 						"type": "boolean",
 						"default": false
@@ -2015,7 +2017,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			{
 				"name": "wait_for_pdf",
 				"apiName": "wait_for_pdf",
-				"displayName": "Wait For Pdf",
+				"displayName": "Wait For PDF",
 				"description": "Same flag as `options.wait_for_pdf`",
 				"type": "boolean",
 				"default": false
@@ -3425,8 +3427,8 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"resource": "invoice",
 		"operation": "delete",
 		"displayName": "Delete",
-		"action": "Delete a draft invoice",
-		"description": "Deletes a draft invoice of this company; the record is marked as deleted rather than removed",
+		"action": "Delete a draft or scheduled invoice, or a proforma",
+		"description": "Deletes a draft or scheduled invoice, or an `ACTIVE` proforma, of this company; the record is marked as deleted rather than removed",
 		"operationId": "deleteCompanyInvoice",
 		"method": "DELETE",
 		"path": "/v1/companies/{company_id}/invoices/{invoice_id}",
@@ -3556,7 +3558,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			{
 				"name": "wait_for_pdf",
 				"apiName": "wait_for_pdf",
-				"displayName": "Wait For Pdf",
+				"displayName": "Wait For PDF",
 				"description": "If `true`, waits for PDF generation and returns the URL in the response",
 				"type": "boolean",
 				"default": false
@@ -3677,7 +3679,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "rectification_type",
 				"apiName": "rectification_type",
 				"displayName": "Rectification Type",
-				"description": "Type of rectification applied to a corrective invoice: - TOTAL: Rectifies everything still invoiced on the original, its live correctives included (status → VOIDED) - PARTIAL: Partially corrects the original invoice (status → RECTIFIED)",
+				"description": "Type of rectification applied to a corrective invoice: - TOTAL: Rectifies everything still invoiced on the original, its live correctives included (status → VOIDED) - PARTIAL: Partially corrects the original invoice (status → RECTIFIED) A simplified invoice already exchanged stays `VOIDED` with `...",
 				"required": true,
 				"type": "options",
 				"options": [
@@ -4487,7 +4489,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "metadata",
 				"apiName": "metadata",
 				"displayName": "Metadata",
-				"description": "Your own key/value pairs to cross-reference this invoice with records in your system (order ids, tenants, internal codes)",
+				"description": "Your own key/value pairs to cross-reference this invoice with records in your system (order ids, tenants)",
 				"type": "json",
 				"default": "{}"
 			},
@@ -4819,7 +4821,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "wait_for_pdf",
 						"apiName": "wait_for_pdf",
-						"displayName": "Wait For Pdf",
+						"displayName": "Wait For PDF",
 						"description": "Only applies when `issue_directly` is `true`",
 						"type": "boolean",
 						"default": false
@@ -5290,7 +5292,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "wait_for_pdf",
 						"apiName": "wait_for_pdf",
-						"displayName": "Wait For Pdf",
+						"displayName": "Wait For PDF",
 						"description": "Only applies when `issue_directly` is `true`",
 						"type": "boolean",
 						"default": false
@@ -5636,7 +5638,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 				"name": "generation_mode",
 				"apiName": "generation_mode",
 				"displayName": "Generation Mode",
-				"description": "Action to perform when processing a scheduled invoice: - DRAFT: Create as draft for manual review - ISSUE_AND_SEND: Issue and send automatically via email",
+				"description": "Action to perform when processing a scheduled invoice: - DRAFT: Create as draft for manual review - ISSUE_AND_SEND: Issue and send automatically via email, as `send_automatically` in `InvoiceProcessingOptions` explains",
 				"required": true,
 				"type": "options",
 				"options": [
@@ -5648,7 +5650,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "ISSUE AND SEND",
 						"value": "ISSUE_AND_SEND",
-						"description": "Issue and send automatically via email"
+						"description": "Issue and send automatically via email, as `send_automatically` in"
 					}
 				],
 				"default": "DRAFT"
@@ -5844,7 +5846,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 			{
 				"name": "attach_pdf",
 				"apiName": "attach_pdf",
-				"displayName": "Attach Pdf",
+				"displayName": "Attach PDF",
 				"type": "boolean",
 				"default": true
 			},
@@ -5968,7 +5970,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 	{
 		"resource": "invoice",
 		"operation": "getVerifactuRecords",
-		"displayName": "Get Verifactu Records",
+		"displayName": "Get VeriFactu Records",
 		"action": "List the VeriFactu records of an invoice",
 		"description": "Returns the VeriFactu records of this invoice with their status, ordered by `registered_at`: the registration first and, if the invoice was voided, its cancellation",
 		"operationId": "listCompanyInvoiceVerifactuRecords",
@@ -6003,7 +6005,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "getComplianceSubmissions",
 		"displayName": "Get Compliance Submissions",
 		"action": "List the compliance submissions of an invoice",
-		"description": "Returns every submission of this invoice to the tax systems it is owed to, VeriFactu included, ordered by `submitted_at`",
+		"description": "Returns every submission of this invoice to the tax systems it is owed to, VeriFactu included, ordered by `submitted_at`, except an `SII` or `VERIFACTU` one replaced while in progress",
 		"operationId": "listCompanyInvoiceComplianceSubmissions",
 		"method": "GET",
 		"path": "/v1/companies/{company_id}/invoices/{invoice_id}/compliance-submissions",
@@ -10987,7 +10989,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 	{
 		"resource": "configuration",
 		"operation": "getVerifactu",
-		"displayName": "Get Verifactu",
+		"displayName": "Get VeriFactu",
 		"action": "Get the VeriFactu configuration of a company",
 		"description": "Retrieves the VeriFactu configuration of this company",
 		"operationId": "getCompanyVeriFactuConfiguration",
@@ -12851,7 +12853,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "cancelRepresentation",
 		"displayName": "Cancel Representation",
 		"action": "Cancel the fiscal representation",
-		"description": "Cancels the active AEAT representation of a company",
+		"description": "Cancels the active AEAT representation of this company",
 		"operationId": "cancelCompanyRepresentation",
 		"method": "DELETE",
 		"path": "/v1/companies/{company_id}/representation",
@@ -14921,7 +14923,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "getAll",
 		"displayName": "Get Many",
 		"action": "List the payment events of a company's connection",
-		"description": "Lists the payment events received through the payment provider connection of a NIF, most recent first, to audit the charges that produced an invoice and find the ones that did not",
+		"description": "Lists the payment events received through the payment provider connection of a NIF, most recent first, to audit the charges that have an invoice and find the ones that do not",
 		"operationId": "listCompanyPaymentEvents",
 		"method": "GET",
 		"path": "/v1/companies/{company_id}/payment-connections/{connection_id}/events",
@@ -14967,7 +14969,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "PROCESSED",
 						"value": "PROCESSED",
-						"description": "invoice was created (`invoice_id` is set)"
+						"description": "invoiced, from the event or with your API invoice (`invoice_id` is set)"
 					},
 					{
 						"name": "FAILED",
@@ -15288,7 +15290,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "PROCESSED",
 						"value": "PROCESSED",
-						"description": "invoice was created (`invoice_id` is set)"
+						"description": "invoiced, from the event or with your API invoice (`invoice_id` is set)"
 					},
 					{
 						"name": "FAILED",
@@ -15414,7 +15416,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "INVOICED",
 						"value": "INVOICED",
-						"description": "an invoice was generated from the event (`invoice_id` is set)"
+						"description": "the payment has its invoice, generated from the event or created with the API for"
 					},
 					{
 						"name": "IN PROGRESS",
@@ -15424,7 +15426,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "NOT INVOICED",
 						"value": "NOT_INVOICED",
-						"description": "closed without an invoice and with nothing for you to do, for example a"
+						"description": "the event is closed without generating an invoice and asks nothing of you, for"
 					},
 					{
 						"name": "RESOLVED",
@@ -15616,7 +15618,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "PROCESSED",
 						"value": "PROCESSED",
-						"description": "invoice was created (`invoice_id` is set)"
+						"description": "invoiced, from the event or with your API invoice (`invoice_id` is set)"
 					},
 					{
 						"name": "FAILED",
@@ -15742,7 +15744,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "INVOICED",
 						"value": "INVOICED",
-						"description": "an invoice was generated from the event (`invoice_id` is set)"
+						"description": "the payment has its invoice, generated from the event or created with the API for"
 					},
 					{
 						"name": "IN PROGRESS",
@@ -15752,7 +15754,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 					{
 						"name": "NOT INVOICED",
 						"value": "NOT_INVOICED",
-						"description": "closed without an invoice and with nothing for you to do, for example a"
+						"description": "the event is closed without generating an invoice and asks nothing of you, for"
 					},
 					{
 						"name": "RESOLVED",
@@ -16468,7 +16470,7 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"operation": "delete",
 		"displayName": "Delete",
 		"action": "Delete an invoice reply",
-		"description": "Erases the text, subject, sender, attachments, `external_id` and `connection_id` of the reply, to answer an erasure request, and delivers `invoice.reply.deleted`",
+		"description": "Erases the text, subject, sender, attachments, `external_id` and `connection_id` and delivers `invoice.reply.deleted`",
 		"operationId": "deleteCompanyInvoiceReply",
 		"method": "DELETE",
 		"path": "/v1/companies/{company_id}/invoice-replies/{reply_id}",
@@ -16564,31 +16566,186 @@ export const CONTRACT_PATHS: Record<string, string> = {
 	"submitCompanyRepresentation": "/v1/companies/{company_id}/representation/submit"
 };
 
-/** `WebhookEventTypeEnum`, in contract order: every event a subscription can listen to. */
-export const CONTRACT_WEBHOOK_EVENTS: string[] = [
-	"invoice.issued",
-	"invoice.email.sent",
-	"invoice.pdf.generated",
-	"invoice.voided",
-	"recurring_invoice.paused",
-	"invoice.schedule_failed",
-	"verifactu.status.updated",
-	"invoice.compliance.updated",
-	"account.claimed",
-	"company.created",
-	"representation.signed",
-	"email_domain.verified",
-	"email_domain.failed",
-	"email_domain.removed",
-	"connection.connected",
-	"connection.disconnected",
-	"payment_event.payment_completed",
-	"payment_event.needs_action",
-	"payment_event.money_returned",
-	"invoice.reply.received",
-	"invoice.reply.deleted",
-	"invoice.email.bounced",
-	"automation.approval.requested",
-	"automation.approval.expiring",
-	"automation.approval.resolved"
+/** Every event a subscription can listen to, in contract order. */
+export const WEBHOOK_EVENTS: INodePropertyOptions[] = [
+	{
+		"name": "VeriFactu Status Updated",
+		"value": "verifactu.status.updated",
+		"description": "VeriFactu public status changed (see VeriFactuSubmissionStatus)"
+	},
+	{
+		"name": "Invoice Compliance Updated",
+		"value": "invoice.compliance.updated",
+		"description": "The standing of an invoice with one tax system changed (its status, system_status or stamps in compliance), for every system, VeriFactu included"
+	},
+	{
+		"name": "Invoice Draft Created",
+		"value": "invoice.draft.created",
+		"description": "An invoice was created as a draft, also when it is copied from another invoice or prepared in advance by a recurring invoice"
+	},
+	{
+		"name": "Invoice Draft Updated",
+		"value": "invoice.draft.updated",
+		"description": "A draft invoice was edited and is still a draft"
+	},
+	{
+		"name": "Invoice Draft Deleted",
+		"value": "invoice.draft.deleted",
+		"description": "A draft invoice was deleted, also when it was scheduled"
+	},
+	{
+		"name": "Invoice Issued",
+		"value": "invoice.issued",
+		"description": "Invoice issued and finalized"
+	},
+	{
+		"name": "Invoice Email Sent",
+		"value": "invoice.email.sent",
+		"description": "Invoice sent by email"
+	},
+	{
+		"name": "Invoice Sent",
+		"value": "invoice.sent",
+		"description": "Invoice became SENT, marked by hand or sent by email"
+	},
+	{
+		"name": "Invoice Paid",
+		"value": "invoice.paid",
+		"description": "Invoice marked as paid"
+	},
+	{
+		"name": "Invoice Overdue",
+		"value": "invoice.overdue",
+		"description": "Unpaid invoice became OVERDUE after its due_date"
+	},
+	{
+		"name": "Invoice Voided",
+		"value": "invoice.voided",
+		"description": "Invoice voided on request"
+	},
+	{
+		"name": "Invoice PDF Generated",
+		"value": "invoice.pdf.generated",
+		"description": "The PDF of an invoice was (re)rendered, so any copy you cached is stale"
+	},
+	{
+		"name": "Recurring Invoice Paused",
+		"value": "recurring_invoice.paused",
+		"description": "A schedule stopped generating on its own (downgrade or a permanent generation failure)"
+	},
+	{
+		"name": "Invoice Schedule Failed",
+		"value": "invoice.schedule_failed",
+		"description": "A scheduled invoice could not be issued on its date and BeeL gave up retrying"
+	},
+	{
+		"name": "Account Claimed",
+		"value": "account.claimed",
+		"description": "A provisioned account was claimed by its holder"
+	},
+	{
+		"name": "Company Created",
+		"value": "company.created",
+		"description": "A company was created inside a provisioned account"
+	},
+	{
+		"name": "Representation Signed",
+		"value": "representation.signed",
+		"description": "Fiscal representation signed for a NIF (production invoicing enabled)"
+	},
+	{
+		"name": "Email Domain Verified",
+		"value": "email_domain.verified",
+		"description": "A sending domain of the account became VERIFIED"
+	},
+	{
+		"name": "Email Domain Failed",
+		"value": "email_domain.failed",
+		"description": "A sending domain of the account became FAILED"
+	},
+	{
+		"name": "Email Domain Removed",
+		"value": "email_domain.removed",
+		"description": "A sending domain of the account was removed, with a reason (EXPIRED, DELETED_BY_USER or DELETED_AT_PROVIDER)"
+	},
+	{
+		"name": "Invoice Email Bounced",
+		"value": "invoice.email.bounced",
+		"description": "The email of an invoice bounced or was marked as spam, with a reason (BOUNCED or COMPLAINED)"
+	},
+	{
+		"name": "Connection Connected",
+		"value": "connection.connected",
+		"description": "A service of a company was connected"
+	},
+	{
+		"name": "Connection Disconnected",
+		"value": "connection.disconnected",
+		"description": "A service of a company was disconnected"
+	},
+	{
+		"name": "Payment Event Payment Completed",
+		"value": "payment_event.payment_completed",
+		"description": "A payment of the company was received, with or without an invoice"
+	},
+	{
+		"name": "Payment Event Needs Action",
+		"value": "payment_event.needs_action",
+		"description": "A payment movement asks you to act (needs_action is true)"
+	},
+	{
+		"name": "Payment Event Money Returned",
+		"value": "payment_event.money_returned",
+		"description": "Money went back to the payer through a completed refund (not for the credit note that settles it)"
+	},
+	{
+		"name": "Automation Approval Requested",
+		"value": "automation.approval.requested",
+		"description": "An automation run waits for a person to approve what it does next"
+	},
+	{
+		"name": "Automation Approval Expiring",
+		"value": "automation.approval.expiring",
+		"description": "A pending approval is about to expire"
+	},
+	{
+		"name": "Automation Approval Resolved",
+		"value": "automation.approval.resolved",
+		"description": "An approval was closed (approved, rejected, expired, stale or cancelled)"
+	},
+	{
+		"name": "Automation Run Failed",
+		"value": "automation.run.failed",
+		"description": "An automation run failed"
+	},
+	{
+		"name": "Automation Run Incomplete",
+		"value": "automation.run.incomplete",
+		"description": "An automation run ended and reported work it could not do, or a step that may be half done"
+	},
+	{
+		"name": "Automation Run Access Denied",
+		"value": "automation.run.access_denied",
+		"description": "Before issuing invoices, an automation run found that BeeL denied it access to a company"
+	},
+	{
+		"name": "Automation Run Not Started",
+		"value": "automation.run.not_started",
+		"description": "A scheduled automation run did not start on time, or was skipped because another run of the automation had not finished"
+	},
+	{
+		"name": "Automation Run Quota Exceeded",
+		"value": "automation.run.quota_exceeded",
+		"description": "The account reached the runs that events can start in one hour"
+	},
+	{
+		"name": "Invoice Reply Received",
+		"value": "invoice.reply.received",
+		"description": "A customer replied about an invoice, on any channel"
+	},
+	{
+		"name": "Invoice Reply Deleted",
+		"value": "invoice.reply.deleted",
+		"description": "The company deleted a reply about an invoice"
+	}
 ];

@@ -150,7 +150,7 @@ Full CRUD on customers, products and numbering series, plus series Set Default, 
 
 Drop in a **BeeL Trigger**, choose your events, activate the workflow — the node registers the subscription with BeeL and stores the signing secret. Deactivating deletes it. If the URL or the event list drifts, the next activation realigns the subscription without losing the secret.
 
-Events: `invoice.issued`, `invoice.email.sent`, `invoice.pdf.generated`, `invoice.voided`, `invoice.schedule_failed`, `recurring_invoice.paused`, `verifactu.status.updated`, `account.claimed`, `company.created`, `representation.signed`, `email_domain.verified`, `email_domain.failed`, `email_domain.removed`, `invoice.email.bounced`, `invoice.compliance.updated`, `invoice.reply.received`, `invoice.reply.deleted`, `connection.connected`, `connection.disconnected`, `automation.approval.requested`, `automation.approval.expiring`, `automation.approval.resolved`.
+The list offers every event of the API. [What each one means](https://docs.beel.es/webhooks) is in the API docs.
 
 A subscription belongs to the account, not to a company, so on a multi-NIF account one trigger receives the events of every NIF — filter on the payload if you only want one.
 
@@ -231,7 +231,9 @@ descriptions/generated/operations.generated.ts    metadata: paths, fields, const
     └── genericExecutor.ts  ──▶  the HTTP request
 ```
 
-`scripts/generate.ts` derives the operations, their labels and descriptions, which fields are required, how each endpoint paginates and shapes its list, and **every field constraint** — `pattern`, `minLength`, `maxLength`, `minimum`, `maximum`, `multipleOf`, `format`. `scripts/config.ts` holds only what the contract cannot express in its schema: which endpoints are worth exposing, what they are called in the UI, and the handful of cross-field rules it documents in prose (which VAT rates each tax type accepts).
+`scripts/generate.ts` derives the operations, their labels and descriptions, which fields are required, how each endpoint paginates and shapes its list, and **every field constraint** — `pattern`, `minLength`, `maxLength`, `minimum`, `maximum`, `multipleOf`, `format`. `scripts/config.ts` holds only what the contract cannot express in its schema: which tags are worth exposing, and the handful of cross-field rules it documents in prose (which VAT rates each tax type accepts).
+
+A new operation of an exposed tag, or a new webhook event, comes in on its own. `scripts/operation-names.json` records the name of every operation: it only grows, because n8n saves that name in the workflow.
 
 Those constraints are checked in `validation.ts` before anything is sent, so a nine-character NIF or a four-decimal unit price fails in the editor with a message pointing at the field, instead of a `422` that already spent an API call and an idempotency key.
 
@@ -240,19 +242,20 @@ Two operations are hand-written, because they move a file rather than JSON: the 
 ### Tests
 
 ```bash
-npm test              # 83 tests
+npm test
 npm run test:watch
 npm run test:coverage
 ```
 
 They cover the request the executor builds for each operation, the contract constraints and where they fire, pagination and the response shapes, the PDF download and the multipart upload, the node description's internal consistency, and — the security-critical part — the trigger: signature verification, tampered bodies, wrong secrets, the replay window, and the subscription lifecycle.
 
-One test runs the generator in `--check` mode, so the suite fails when the committed metadata is stale, or when the contract grows an endpoint that is neither generated, hand-written nor explicitly excluded. A new BeeL endpoint cannot slip by unnoticed.
+One test runs the generator in `--check` mode, so the suite fails when the committed metadata is stale. Another brings in an invented future contract and checks that it needs no edits and renames nothing.
 
 ### Working on it
 
 ```bash
 npm install
+npm run contrato -- <folder>   # bring in a new public-api.yaml and regenerate
 npm run generate      # regenerate from the contract
 npm run build         # compile to dist/
 npm test

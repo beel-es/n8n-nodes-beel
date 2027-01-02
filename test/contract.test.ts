@@ -7,10 +7,9 @@ import { parse } from 'yaml';
 
 import {
 	CONTRACT_PATHS,
-	CONTRACT_WEBHOOK_EVENTS,
 	GENERATED_OPERATIONS,
 } from '../nodes/Beel/descriptions/generated/operations.generated';
-import { WEBHOOK_EVENTS } from '../nodes/Beel/GenericFunctions';
+import { BeelTrigger } from '../nodes/BeelTrigger/BeelTrigger.node';
 import { MANUAL_OPERATIONS } from '../nodes/Beel/manualOperations';
 import { scopeAxesOf } from '../nodes/Beel/scope';
 
@@ -20,9 +19,8 @@ import { scopeAxesOf } from '../nodes/Beel/scope';
  */
 
 describe('the generated operations match the contract', () => {
-	it('is not stale, and covers every endpoint', () => {
-		// `--check` regenerates in memory and fails on a difference, or on an
-		// endpoint that is neither generated, hand-written nor explicitly excluded.
+	it('is not stale', () => {
+		// `--check` regenerates in memory and fails on a difference.
 		expect(() =>
 			execFileSync('npx', ['tsx', join(__dirname, '..', 'scripts', 'generate.ts'), '--check'], {
 				cwd: join(__dirname, '..'),
@@ -170,14 +168,12 @@ describe('the generated operations match the contract', () => {
 		expect(single.isList).toBe(false);
 	});
 
-	/**
-	 * The Trigger once listed eight events while the contract had ten, so
-	 * `invoice.pdf.generated` and `invoice.schedule_failed` could not be
-	 * subscribed to from n8n. The labels are hand-written; the set is not.
-	 */
-	it('offers exactly the webhook events the contract defines', () => {
-		expect(WEBHOOK_EVENTS.map((event) => event.value).sort()).toEqual(
-			[...CONTRACT_WEBHOOK_EVENTS].sort(),
+	it('offers in the Trigger exactly the webhook events the contract defines', () => {
+		const spec = parse(readFileSync(join(__dirname, '..', 'openapi', 'public-api.yaml'), 'utf8'));
+		const events = new BeelTrigger().description.properties.find((property) => property.name === 'events')!;
+
+		expect(events.options!.map((option) => (option as { value: string }).value)).toEqual(
+			spec.components.schemas.WebhookEventTypeEnum.enum,
 		);
 	});
 

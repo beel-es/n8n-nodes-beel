@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **BeeL Trigger**: `invoice.draft.created`, `invoice.draft.updated`, `invoice.draft.deleted`, `invoice.sent`, `invoice.paid`, `invoice.overdue`, `automation.run.failed`, `automation.run.incomplete`, `automation.run.access_denied`, `automation.run.not_started` and `automation.run.quota_exceeded`.
+
+### Changed
+
+- The Trigger describes each event as the API contract does.
+- Labels read **PDF** and **VeriFactu** everywhere. No operation or field changes its name, so saved workflows keep working.
+
 ## 0.6.0
 
 Sync with the current API contract.
