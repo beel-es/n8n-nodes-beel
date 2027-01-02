@@ -409,6 +409,42 @@ tags:
     x-scalar-ignore: true
     description: 'The inboxes of a company: the addresses and channels through which its suppliers send invoices.'
 paths:
+  /v1/companies/{company_id}/customers/duplicates:
+    parameters:
+      - name: company_id
+        in: path
+        required: true
+        description: Unique identifier (UUID) of the company the operation acts on.
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: listCompanyCustomerDuplicates
+      x-beel-errors: []
+      tags:
+        - CompanyCustomers
+      summary: List possible duplicate customers
+      description: Lists customers of the company that may be the same one. It only exists to test the update of the derived repositories.
+      x-required-scopes:
+        - customers:read
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: Possible duplicates
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      type: string
   /v1/me/identity:
     get:
       tags:

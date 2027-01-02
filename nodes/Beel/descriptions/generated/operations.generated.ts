@@ -7227,6 +7227,25 @@ export const GENERATED_OPERATIONS: GeneratedOperation[] = [
 		"listKey": ""
 	},
 	{
+		"resource": "customer",
+		"operation": "listCompanyCustomerDuplicates",
+		"displayName": "List Company Customer Duplicates",
+		"action": "List possible duplicate customers",
+		"description": "Lists customers of the company that may be the same one",
+		"operationId": "listCompanyCustomerDuplicates",
+		"method": "GET",
+		"path": "/v1/companies/{company_id}/customers/duplicates",
+		"pathParams": [],
+		"requiredFields": [],
+		"optionalFields": [],
+		"filters": [],
+		"optionalCollectionName": "options",
+		"queryParamNames": [],
+		"paginated": false,
+		"isList": true,
+		"listKey": ""
+	},
+	{
 		"resource": "product",
 		"operation": "getAll",
 		"displayName": "Get Many",

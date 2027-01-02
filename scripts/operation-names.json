@@ -91,5 +91,6 @@
 	"getCompanyInvoiceReply": "get",
 	"createCompanyInvoiceReply": "create",
 	"deleteCompanyInvoiceReply": "delete",
-	"getCompanyInvoiceReplyAttachment": "getAttachment"
+	"getCompanyInvoiceReplyAttachment": "getAttachment",
+	"listCompanyCustomerDuplicates": "listCompanyCustomerDuplicates"
 }
