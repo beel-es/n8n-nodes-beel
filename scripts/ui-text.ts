@@ -179,7 +179,7 @@ function collectVisibleStrings(node: unknown, path: string, out: VisibleString[]
 	}
 }
 
-function looksSpanish(value: string): string | undefined {
+export function looksSpanish(value: string): string | undefined {
 	if (ALLOWED.some((allowed) => allowed.test(value))) return undefined;
 
 	const chars = value.match(SPANISH_CHARS);

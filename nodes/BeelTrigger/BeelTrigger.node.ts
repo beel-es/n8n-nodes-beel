@@ -10,7 +10,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
-import { beelApiRequest, contractPath, unwrap, WEBHOOK_EVENTS } from '../Beel/GenericFunctions';
+import { beelApiRequest, contractPath, unwrap } from '../Beel/GenericFunctions';
+import { WEBHOOK_EVENTS } from '../Beel/descriptions/generated/operations.generated';
 
 /** Default freshness window for a delivery, matching the BeeL SDK. */
 const DEFAULT_TOLERANCE_SECONDS = 300;
@@ -93,11 +94,7 @@ export class BeelTrigger implements INodeType {
 				default: [],
 				description:
 					'Events that should start the workflow. A subscription covers the whole account: for a multi-NIF account the workflow receives these events for every company, so filter on the payload if you only want one.',
-				options: WEBHOOK_EVENTS.map((event) => ({
-					name: event.name,
-					value: event.value,
-					description: event.description,
-				})),
+				options: WEBHOOK_EVENTS,
 			},
 			{
 				displayName: 'Options',
